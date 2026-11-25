@@ -1,0 +1,33 @@
+name: CI Verification
+
+on:
+  push:
+    branches:
+      - main
+      - 'feat/**'
+      - 'test/**'
+      - 'docs/**'
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  verify:
+    name: Build & Verify CBT API
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build Docker Image
+        run: |
+          docker build -t ucademy-php83-composer .
+
+      - name: Run Verification Script
+        run: |
+          chmod +x scripts/verify-local.sh
+          ./scripts/verify-local.sh
