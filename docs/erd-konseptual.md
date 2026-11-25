@@ -1,0 +1,147 @@
+# Entity Relationship Diagram (ERD) Konseptual — CBT API
+
+Dokumen ini mendokumentasikan pemodelan data konseptual untuk REST API Computer Based Test (CBT) mandiri U-Cademy, mengacu pada **PRD Bab 9**.
+
+> **Status Skema:** Konseptual (Pra-Migrasi). Tabel-tabel di bawah ini dirancang berdasarkan kebutuhan inti PRD dan catatan dosen pembimbing. Implementasi migration fisik ke basis data ditunda hingga konfirmasi aturan bisnis (seperti aturan penilaian PG kompleks, batas attempt, dan batas ukuran berkas) dikunci.
+
+---
+
+## 1. Diagram Relasi Entitas (Mermaid)
+
+```mermaid
+erDiagram
+    ASSESSMENTS ||--o{ ASSESSMENT_QUESTIONS : "memiliki daftar soal"
+    QUESTIONS ||--o{ ASSESSMENT_QUESTIONS : "digunakan pada"
+    QUESTIONS ||--o{ QUESTION_OPTIONS : "memiliki opsi pilihan"
+    
+    ASSESSMENTS ||--o{ EXAM_ATTEMPTS : "memiliki sesi pengerjaan"
+    EXAM_ATTEMPTS ||--o{ ATTEMPT_ANSWERS : "memiliki jawaban peserta"
+    QUESTIONS ||--o{ ATTEMPT_ANSWERS : "dijawab pada"
+    
+    ATTEMPT_ANSWERS ||--o| ANSWER_FILES : "mengunggah berkas"
+    ATTEMPT_ANSWERS ||--o| QUESTION_GRADES : "dinilai per soal"
+    
+    EXAM_ATTEMPTS ||--o| EXAM_RESULTS : "menghasilkan nilai akhir"
+    EXAM_ATTEMPTS ||--o{ PROCTOR_EVENTS : "mencatat aktivitas browser"
+
+    ASSESSMENTS {
+        uuid id_assessment PK
+        string title
+        text description
+        text instructions
+        string course_id "ID referensi short course"
+        datetime start_time
+        datetime end_time
+        int duration_minutes
+        int max_attempts
+        decimal passing_grade
+        string result_visibility
+        enum status "draft, published, archived"
+        timestamps created_at
+    }
+
+    QUESTIONS {
+        uuid id_question PK
+        enum question_type "single_choice, multiple_choice, essay, document_upload"
+        text question_text
+        text explanation
+        timestamps created_at
+    }
+
+    QUESTION_OPTIONS {
+        uuid id_option PK
+        uuid id_question FK
+        text option_text
+        boolean is_correct "Hanya terlihat oleh instruktur"
+        int order_number
+    }
+
+    ASSESSMENT_QUESTIONS {
+        uuid id_assessment_question PK
+        uuid id_assessment FK
+        uuid id_question FK
+        decimal weight "Bobot soal pada ujian ini"
+        int order_number "Urutan default sebelum diacak"
+    }
+
+    EXAM_ATTEMPTS {
+        uuid id_attempt PK
+        uuid id_assessment FK
+        string user_id "ID referensi peserta"
+        int attempt_number
+        datetime started_at
+        datetime expires_at
+        datetime submitted_at
+        enum status "in_progress, submitted, expired, graded"
+        json question_order "Urutan soal yang diacak untuk attempt ini"
+    }
+
+    ATTEMPT_ANSWERS {
+        uuid id_answer PK
+        uuid id_attempt FK
+        uuid id_question FK
+        text text_answer "Untuk esai atau opsi terpilih"
+        json selected_options "Untuk single_choice atau multiple_choice"
+        datetime answered_at
+    }
+
+    ANSWER_FILES {
+        uuid id_file PK
+        uuid id_answer FK
+        string original_filename
+        string storage_path "Disimpan privat non-publik"
+        string file_mime
+        int file_size_bytes
+    }
+
+    QUESTION_GRADES {
+        uuid id_grade PK
+        uuid id_answer FK
+        decimal score "Skor yang diperoleh (<= bobot soal)"
+        text feedback "Catatan dari instruktur"
+        string graded_by "ID referensi instruktur penilai"
+        datetime graded_at
+    }
+
+    EXAM_RESULTS {
+        uuid id_result PK
+        uuid id_attempt FK
+        decimal final_score "Total akumulasi skor seluruh soal"
+        boolean is_passed "Sesuai passing_grade ujian"
+        enum grading_status "pending, partially_graded, fully_graded, finalized"
+        datetime finalized_at
+    }
+
+    PROCTOR_EVENTS {
+        uuid id_event PK
+        uuid id_attempt FK
+        enum event_type "tab_hidden, window_blur, window_focus, fullscreen_exit"
+        datetime event_timestamp
+        json metadata "Data pendukung dari browser"
+    }
+```
+
+---
+
+## 2. Penjelasan Tanggung Jawab Entitas
+
+| No | Entitas | Tanggung Jawab |
+|---|---|---|
+| 1 | `assessments` | Menyimpan konfigurasi umum ujian (judul, instruksi, durasi waktu, status publikasi). |
+| 2 | `questions` | Bank soal mandiri yang memuat pertanyaan dari 4 tipe soal (pilihan ganda tunggal, pilihan ganda kompleks, esai, unggah dokumen). |
+| 3 | `question_options` | Opsi pilihan jawaban untuk soal pilihan tunggal maupun ganda beserta penanda kunci jawaban. Kunci jawaban tidak pernah diekspos ke peserta. |
+| 4 | `assessment_questions` | Tabel pivot relasi banyak-ke-banyak antara ujian dan soal, menyimpan bobot nilai per soal pada ujian terkait (maksimal total bobot 100). |
+| 5 | `exam_attempts` | Mencatat sesi pengerjaan ujian peserta, waktu kedaluwarsa (timer server), urutan soal hasil pengacakan, dan status submit. |
+| 6 | `attempt_answers` | Menyimpan jawaban peserta untuk setiap soal. Diperbarui secara otomatis (autosave) setiap kali peserta mengisi. |
+| 7 | `answer_files` | Menyimpan metadata berkas yang diunggah peserta untuk tipe soal dokumen pada media penyimpanan privat. |
+| 8 | `question_grades` | Hasil penilaian per soal (otomatis untuk PG, manual oleh instruktur untuk esai dan dokumen) serta catatan feedback. |
+| 9 | `exam_results` | Rekapitulasi hasil ujian peserta, akumulasi nilai akhir, status kelulusan, dan status finalisasi nilai. |
+| 10 | `proctor_events` | Log riwayat aktivitas browser peserta (pindah tab, keluar fullscreen, hilang fokus) untuk pengawasan instruktur. |
+
+---
+
+## 3. Aturan Desain Basis Data
+1. **Pemisahan Basis Data:** Menggunakan basis data mandiri SQLite lokal (dapat dikonfigurasi ke RDBMS lain via `.env`), tidak terhubung langsung dengan basis data LMS U-Cademy.
+2. **Kerahasiaan Kunci Jawaban:** Endpoint peserta tidak boleh menyertakan kolom `is_correct` dari `question_options`.
+3. **Immutability Soal Terbit:** Sesuai keputusan konsultasi, soal yang telah dipublikasikan tidak boleh diubah untuk menjaga integritas penilaian.
+4. **Keamanan Berkas Jawaban:** Berkas jawaban peserta (`answer_files`) wajib disimpan di storage privat yang membutuhkan otorisasi untuk diakses, bukan direktori publik.

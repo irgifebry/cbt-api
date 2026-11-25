@@ -1,11 +1,11 @@
 # CBT API
 
-Fondasi API Laravel 13 mandiri untuk layanan CBT. Repositori ini terpisah dari LMS dan secara default menggunakan basis data SQLite lokal.
+Layanan REST API Computer Based Test (CBT) mandiri untuk U-Cademy berbasis Laravel 13 dan PHP 8.3. Repositori ini terisolasi dari LMS dan menggunakan basis data SQLite lokal secara default.
 
-## Requirements
+## Kebutuhan Sistem
 
-- Docker Desktop telah terpasang dan aktif.
-- Image Docker `ucademy-php83-composer` (PHP 8.3 CLI, Composer 2, dan ekstensi zip).
+- Docker Desktop terpasang dan dalam kondisi aktif.
+- Docker image `ucademy-php83-composer` (PHP 8.3 CLI, Composer 2, dan ekstensi zip).
 
 Untuk membangun image secara lokal dari `Dockerfile` yang disediakan:
 
@@ -13,9 +13,9 @@ Untuk membangun image secara lokal dari `Dockerfile` yang disediakan:
 docker build -t ucademy-php83-composer .
 ```
 
-Semua perintah PHP, Composer, Artisan, dan pengujian di bawah dijalankan di dalam image tersebut; PHP atau Composer tidak perlu dipasang di host. Jalankan perintah dari direktori utama repositori ini.
+Seluruh perintah PHP, Composer, Artisan, dan pengujian dijalankan di dalam container Docker tersebut; tidak memerlukan instalasi PHP atau Composer di mesin lokal/host. Jalankan perintah dari root repositori ini.
 
-## Local setup
+## Setup Lokal
 
 ```sh
 cp .env.example .env
@@ -24,46 +24,69 @@ docker run --rm -v "$PWD:/app" -w /app ucademy-php83-composer composer install
 docker run --rm -v "$PWD:/app" -w /app ucademy-php83-composer php artisan key:generate
 ```
 
-File `.env` dan basis data SQLite adalah berkas lokal untuk runtime dan diabaikan oleh Git.
+Berkas `.env` dan basis data SQLite merupakan berkas runtime lokal dan diabaikan oleh Git.
 
-## Migrations
+## Migrasi Basis Data
 
-Terapkan migrasi yang tertunda ke basis data SQLite lokal:
+Menjalankan migrasi ke basis data SQLite lokal:
 
 ```sh
 docker run --rm -v "$PWD:/app" -w /app ucademy-php83-composer php artisan migrate
 ```
 
-Koneksi basis data bawaan adalah SQLite dengan lokasi `database/database.sqlite`. Untuk mengubah pengaturan basis data lokal, edit `.env`; jangan tambahkan kredensial basis data LMS ke layanan ini.
+Koneksi basis data default adalah SQLite dengan berkas `database/database.sqlite`. Pengaturan dapat disesuaikan melalui berkas `.env`; jangan tambahkan kredensial basis data LMS ke layanan ini.
 
-## Run locally
+## Menjalankan Server Lokal
 
-Aplikasi ini tidak menyediakan halaman HTML yang ditujukan kepada pengguna. Jalankan server Laravel saat menguji rute API:
+Aplikasi ini tidak menyediakan halaman antarmuka web (HTML). Jalankan server lokal untuk melayani permintaan REST API:
 
 ```sh
 docker run --rm -p 8000:8000 -v "$PWD:/app" -w /app ucademy-php83-composer php artisan serve --host=0.0.0.0
 ```
 
-Pastikan Docker Desktop tetap aktif saat menjalankan perintah apa pun atau server lokal. Pemeriksaan kesehatan framework tersedia di `/up`.
+Pastikan Docker Desktop tetap aktif selama server berjalan. Health check bawaan Laravel tersedia pada rute `/up`.
 
-## API documentation
+## Dokumentasi API & Desain Basis Data
 
-- [Spesifikasi OpenAPI](docs/openapi.yaml) — kontrak sumber untuk endpoint yang saat ini telah diimplementasikan.
-- [Koleksi Postman](docs/postman/CBT-API.postman_collection.json) — impor berkas ini ke Postman untuk mengirim permintaan yang didokumentasikan.
+- [Spesifikasi OpenAPI](docs/openapi.yaml) — Kontrak resmi endpoint yang telah diimplementasikan.
+- [Koleksi Postman](docs/postman/CBT-API.postman_collection.json) — Berkas koleksi untuk pengujian endpoint di Postman.
+- [Diagram ERD Konseptual](docs/erd-konseptual.md) — Pemodelan relasi entitas basis data (PRD Bab 9).
 
-Koleksi ini memiliki variabel `baseUrl` yang diatur ke `http://localhost:8000`. Ubah nilainya di Postman jika server lokal menggunakan alamat lain.
+Koleksi Postman memiliki variabel `baseUrl` dengan nilai default `http://localhost:8000`. Sesuaikan di Postman jika server lokal menggunakan port lain.
 
-### Health check
+### Standar Format Response API (PRD Bab 8)
 
-- **Route:** `GET /api/health`
-- **Tujuan:** Pemeriksaan ketersediaan layanan API CBT mandiri.
+Seluruh endpoint API menggunakan format JSON terstandarisasi:
+
+- **Format Sukses:**
+  ```json
+  {
+    "success": true,
+    "message": "Pesan deskriptif keberhasilan",
+    "data": { ... }
+  }
+  ```
+
+- **Format Gagal / Error:**
+  ```json
+  {
+    "success": false,
+    "message": "Pesan deskriptif kesalahan",
+    "errors": { ... }
+  }
+  ```
+
+### Endpoint Tersedia
+
+- **Rute:** `GET /api/health`
+- **Fungsi:** Pemeriksaan ketersediaan layanan API CBT mandiri.
 - **Response:** HTTP 200 OK
   ```json
   {"success":true,"service":"cbt-api"}
   ```
-- **Keamanan & Privasi:** Hanya memeriksa ketersediaan; tidak mengekspos kredensial basis data, variabel lingkungan, data debug, atau informasi pengguna/kursus.
+- **Keamanan & Privasi:** Hanya memeriksa ketersediaan service; tidak mengekspos kredensial, konfigurasi environment, data debug, maupun data pengguna.
 
-## Tests
+## Pengujian Otomatis
 
 Jalankan skrip verifikasi lokal dari direktori kerja mana pun:
 
@@ -71,9 +94,9 @@ Jalankan skrip verifikasi lokal dari direktori kerja mana pun:
 ./scripts/verify-local.sh
 ```
 
-Skrip ini membangun image Docker, menjalankan migrasi pada basis data SQLite dalam memori yang terisolasi, menjalankan seluruh rangkaian pengujian, dan memastikan bahwa satu-satunya rute terdaftar adalah `/api/health` dan `/up`. Skrip ini tidak mengubah basis data pengembangan lokal di `database/database.sqlite`.
+Skrip tersebut akan membangun Docker image, menjalankan migrasi pada basis data SQLite in-memory yang terisolasi, mengeksekusi seluruh pengujian unit/feature, dan memverifikasi bahwa hanya rute `/api/health` dan `/up` yang terdaftar. Skrip tidak akan menyentuh atau memodifikasi berkas database pengembangan lokal `database/database.sqlite`.
 
-Jalankan pengujian langsung dari direktori utama repositori:
+Jalankan test suite langsung dari root repositori:
 
 ```sh
 docker run --rm -v "$PWD:/app" -w /app ucademy-php83-composer php artisan test
@@ -82,9 +105,11 @@ docker run --rm -v "$PWD:/app" -w /app ucademy-php83-composer php artisan test
 Jalankan pengujian tertentu:
 
 ```sh
+docker run --rm -v "$PWD:/app" -w /app ucademy-php83-composer php artisan test --filter=ApiResponseFormatTest
 docker run --rm -v "$PWD:/app" -w /app ucademy-php83-composer php artisan test --filter=HealthEndpointTest
+docker run --rm -v "$PWD:/app" -w /app ucademy-php83-composer php artisan test --filter=ApiDocumentationContractTest
 ```
 
-## Current scope
+## Batasan Cakupan Saat Ini
 
-Ini hanya fondasi API mandiri. Belum tersedia login/autentikasi maupun endpoint API untuk kebutuhan bisnis CBT. Layanan ini belum siap digunakan di lingkungan produksi.
+Repositori ini baru memuat fondasi REST API mandiri, kontrak dokumentasi health check, dan standar error handling. Belum ada fitur autentikasi/login maupun endpoint bisnis ujian CBT. Belum siap digunakan untuk lingkungan produksi publik.
