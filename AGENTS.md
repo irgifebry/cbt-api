@@ -31,3 +31,14 @@ docker run --rm -p 8000:8000 -v "$PWD:/app" -w /app ucademy-php83-composer php a
 docker run --rm -v "$PWD:/app" -w /app ucademy-php83-composer php artisan test
 ./scripts/verify-local.sh
 ```
+
+## Kewajiban pembaruan menyeluruh
+
+Setiap perubahan pada CBT — kode, dokumentasi, atau konfigurasi — wajib diikuti pembaruan yang sesuai agar tidak ada yang tertinggal:
+
+1. **Dokumentasi:** README, `docs/cakupan-seluruh-cbt.md`, `docs/cbt-ui-catatan-skripsi.md`, OpenAPI/ERD bila kontrak atau skema berubah, contoh request/response, dan langkah verifikasi (CBT-R12).
+2. **Diagram:** bila cakupan, arsitektur, atau status keputusan berubah, perbarui diagram cakupan memakai skill `diagram-design`. Diagram cakupan lengkap **belum dibuat** dan menjadi pekerjaan wajib berikutnya.
+3. **Repository:** jaga metadata GitHub (deskripsi About, homepage, topics), status branch, dan sinkronisasi remote agar tetap rapi.
+4. **Memori AI:** perbarui `AGENTS.md` dan `CLAUDE.md` (root serta repo terkait) bila aturan, status, atau keputusan berubah, supaya agen baru otomatis mengikuti keadaan terbaru.
+
+Jangan menganggap pekerjaan selesai sebelum keempat hal di atas dicek.
