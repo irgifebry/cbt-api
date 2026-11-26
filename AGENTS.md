@@ -1,0 +1,33 @@
+# AGENTS.md
+
+Panduan untuk agen AI yang bekerja di repositori `cbt-api` (backend CBT mandiri U-Cademy).
+
+## Konteks singkat
+
+- Laravel 13 / PHP 8.3, berjalan lewat Docker image `ucademy-php83-composer`, SQLite lokal.
+- Status saat ini: **fondasi saja**. Satu endpoint `GET /api/health`; format response seragam lewat `app/Traits/ApiResponse.php` dan handler global di `bootstrap/app.php`.
+- `docs/erd-konseptual.md` berisi 10 entitas **pra-migrasi**. `docs/openapi.yaml` dan `docs/postman/` hanya mencakup health.
+- Belum ada: migrasi tabel CBT, endpoint bisnis, autentikasi/otorisasi, dan aturan yang masih menunggu dosen.
+- **Pak Fitrah adalah dosen pembimbing.** Q01–Q12 belum diputuskan; jangan mengunci nilainya di kode atau migrasi.
+- Frontend demo ada di repo terpisah `cbt-frontend/`; jangan digabungkan ke sini.
+
+## Aturan kerja
+
+1. Setiap perubahan harus disertai dokumentasi yang sama: OpenAPI, contoh request/response, ERD/README, dan langkah verifikasi (CBT-R12).
+2. Jangan membuat migration atau endpoint yang mengambil keputusan Q01–Q12 tanpa konfirmasi dosen.
+3. Jangan mengubah `lms-backend/`, `lms-frontend/`, `lms-mobile/`, atau alur `link_cbt`/`token_cbt`/`nilai_cbt` dari repo ini.
+4. Verifikasi memakai `./scripts/verify-local.sh` (Docker, SQLite in-memory); CI menjalankan skrip yang sama.
+5. Untuk cakupan menyeluruh, baca `../cbt-frontend/docs/cakupan-seluruh-cbt.md` (di workspace) atau PRD `../CBT-API.md`.
+
+## Perintah
+
+```bash
+cp .env.example .env
+touch database/database.sqlite
+docker run --rm -v "$PWD:/app" -w /app ucademy-php83-composer composer install
+docker run --rm -v "$PWD:/app" -w /app ucademy-php83-composer php artisan key:generate
+docker run --rm -v "$PWD:/app" -w /app ucademy-php83-composer php artisan migrate
+docker run --rm -p 8000:8000 -v "$PWD:/app" -w /app ucademy-php83-composer php artisan serve --host=0.0.0.0
+docker run --rm -v "$PWD:/app" -w /app ucademy-php83-composer php artisan test
+./scripts/verify-local.sh
+```
