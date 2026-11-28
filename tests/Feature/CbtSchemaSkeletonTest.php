@@ -55,6 +55,17 @@ class CbtSchemaSkeletonTest extends TestCase
         }
     }
 
+    public function test_sample_seeder_is_idempotent(): void
+    {
+        $this->seed(\Database\Seeders\CbtSampleDataSeeder::class);
+        $this->seed(\Database\Seeders\CbtSampleDataSeeder::class);
+
+        $this->assertSame(4, DB::table('questions')->count());
+        $this->assertSame(1, DB::table('assessments')->count());
+        $this->assertSame(1, DB::table('exam_attempts')->count());
+        $this->assertGreaterThan(0, DB::table('question_options')->where('is_correct', 1)->count());
+    }
+
     public function test_open_decision_columns_are_nullable_without_defaults(): void
     {
         $columns = [
