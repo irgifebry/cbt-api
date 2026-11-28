@@ -155,6 +155,8 @@ Migration: `database/migrations/2026_11_28_000001_create_cbt_schema_skeleton.php
 
 | Tabel | Kolom sengaja netral | Terkait |
 |---|---|---|
+| `questions` | `question_type` hanya menyimpan salah satu dari empat tipe yang sudah diarahkan (R02) | R02 |
+| `question_options` | `is_correct` adalah penanda kunci, bukan aturan nilai sebagian; `order_number` bukan hasil pengacakan | Q01, Q11 |
 | `assessments` | `start_time`, `end_time`, `duration_minutes`, `max_attempts`, `passing_grade`, `result_visibility` | Q02, Q03, Q04, Q10 |
 | `assessment_questions` | `weight` (nullable, tanpa batas bawah/atas selain aturan UI) | Q02 |
 | `exam_attempts` | `attempt_number`, `started_at`, `expires_at`, `submitted_at`, `status`, `question_order` | Q03, Q10, Q11 |
