@@ -34,6 +34,12 @@ Menjalankan migrasi ke basis data SQLite lokal:
 docker run --rm -v "$PWD:/app" -w /app ucademy-php83-composer php artisan migrate
 ```
 
+Migrasi `2026_11_28_000001_create_cbt_schema_skeleton.php` membuat 10 tabel ERD sebagai **schema skeleton**: kolom yang terkait Q01–Q12 sengaja `nullable` dan tanpa nilai bawaan, sehingga struktur tidak mengunci keputusan dosen. Data contoh dapat diisi/diisi ulang dengan:
+
+```sh
+docker run --rm -v "$PWD:/app" -w /app ucademy-php83-composer php artisan db:seed --class=CbtSampleDataSeeder
+```
+
 Koneksi basis data default adalah SQLite dengan berkas `database/database.sqlite`. Pengaturan dapat disesuaikan melalui berkas `.env`; jangan tambahkan kredensial basis data LMS ke layanan ini.
 
 ## Menjalankan Server Lokal
@@ -112,4 +118,4 @@ docker run --rm -v "$PWD:/app" -w /app ucademy-php83-composer php artisan test -
 
 ## Batasan Cakupan Saat Ini
 
-Repositori ini baru memuat fondasi REST API mandiri, kontrak dokumentasi health check, dan standar error handling. Belum ada fitur autentikasi/login maupun endpoint bisnis ujian CBT. Belum siap digunakan untuk lingkungan produksi publik.
+Repositori ini memuat fondasi REST API mandiri, kontrak dokumentasi health check, standar error handling, dan schema skeleton 10 tabel ERD beserta data contoh. Belum ada fitur autentikasi/login maupun endpoint bisnis ujian CBT; tabel-tabel belum dipakai oleh rute mana pun. Belum siap digunakan untuk lingkungan produksi publik.

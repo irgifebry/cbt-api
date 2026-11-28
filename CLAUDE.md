@@ -6,15 +6,15 @@ Panduan untuk Claude Code saat bekerja di repositori `cbt-api` (backend CBT mand
 
 - Laravel 13 / PHP 8.3, berjalan lewat Docker image `ucademy-php83-composer`, SQLite lokal.
 - Status saat ini: **fondasi saja**. Satu endpoint `GET /api/health`; format response seragam lewat `app/Traits/ApiResponse.php` dan handler global di `bootstrap/app.php`.
-- `docs/erd-konseptual.md` berisi 10 entitas **pra-migrasi**. `docs/openapi.yaml` dan `docs/postman/` hanya mencakup health.
-- Belum ada: migrasi tabel CBT, endpoint bisnis, autentikasi/otorisasi, dan aturan yang masih menunggu dosen.
+- `docs/erd-konseptual.md` berisi 10 entitas dengan **schema skeleton** fisik (`2026_11_28_000001_create_cbt_schema_skeleton.php`) + seeder data contoh. `docs/openapi.yaml` dan `docs/postman/` hanya mencakup health.
+- Belum ada: endpoint bisnis, autentikasi/otorisasi, dan aturan yang masih menunggu dosen. Tabel CBT sudah ada tetapi belum dipakai rute mana pun.
 - **Pak Fitrah adalah dosen pembimbing.** Q01–Q12 belum diputuskan; jangan mengunci nilainya di kode atau migrasi.
 - Frontend demo ada di repo terpisah `cbt-frontend/`; jangan digabungkan ke sini.
 
 ## Aturan kerja
 
 1. Setiap perubahan harus disertai dokumentasi yang sama: OpenAPI, contoh request/response, ERD/README, dan langkah verifikasi (CBT-R12). Untuk menyiapkan keputusan pembimbing, gunakan `../docs/lembar-konsultasi-cbt.md`.
-2. Jangan membuat migration atau endpoint yang mengambil keputusan Q01–Q12 tanpa konfirmasi dosen.
+2. Migration skeleton dengan kolom `nullable` tanpa default/constraint diizinkan; yang dilarang adalah mengunci Q01–Q12 lewat nilai bawaan, constraint, atau endpoint.
 3. Jangan mengubah `lms-backend/`, `lms-frontend/`, `lms-mobile/`, atau alur `link_cbt`/`token_cbt`/`nilai_cbt` dari repo ini.
 4. Verifikasi memakai `./scripts/verify-local.sh` (Docker, SQLite in-memory); CI menjalankan skrip yang sama.
 

@@ -2,7 +2,7 @@
 
 Dokumen ini mendokumentasikan pemodelan data konseptual untuk REST API Computer Based Test (CBT) mandiri U-Cademy, mengacu pada **PRD Bab 9**.
 
-> **Status Skema:** Konseptual (Pra-Migrasi). Tabel-tabel di bawah ini dirancang berdasarkan kebutuhan inti PRD dan catatan dosen pembimbing. Implementasi migration fisik ke basis data ditunda hingga konfirmasi aturan bisnis (seperti aturan penilaian PG kompleks, batas attempt, dan batas ukuran berkas) dikunci.
+> **Status Skema:** Konseptual dan fisik (*schema skeleton*). Tabel-tabel di bawah ini sudah dibuat oleh `database/migrations/2026_11_28_000001_create_cbt_schema_skeleton.php`. Kolom yang berkaitan dengan Q01–Q12 sengaja `nullable` dan tanpa nilai bawaan: skema menyimpan struktur, **bukan keputusan dosen**. Lihat §4.
 
 ---
 
@@ -145,3 +145,23 @@ erDiagram
 2. **Kerahasiaan Kunci Jawaban:** Endpoint peserta tidak boleh menyertakan kolom `is_correct` dari `question_options`.
 3. **Immutability Soal Terbit:** Sesuai keputusan konsultasi, soal yang telah dipublikasikan tidak boleh diubah untuk menjaga integritas penilaian.
 4. **Keamanan Berkas Jawaban:** Berkas jawaban peserta (`answer_files`) wajib disimpan di storage privat yang membutuhkan otorisasi untuk diakses, bukan direktori publik.
+
+
+---
+
+## 4. Pemetaan ke skema fisik dan batas keputusan
+
+Migration: `database/migrations/2026_11_28_000001_create_cbt_schema_skeleton.php`. Seeder data contoh: `database/seeders/CbtSampleDataSeeder.php`. Kontrak diuji oleh `tests/Feature/CbtSchemaSkeletonTest.php`.
+
+| Tabel | Kolom sengaja netral | Terkait |
+|---|---|---|
+| `assessments` | `start_time`, `end_time`, `duration_minutes`, `max_attempts`, `passing_grade`, `result_visibility` | Q02, Q03, Q04, Q10 |
+| `assessment_questions` | `weight` (nullable, tanpa batas bawah/atas selain aturan UI) | Q02 |
+| `exam_attempts` | `attempt_number`, `started_at`, `expires_at`, `submitted_at`, `status`, `question_order` | Q03, Q10, Q11 |
+| `attempt_answers` | `text_answer`, `selected_options`, `answered_at` | Q01, Q08 |
+| `answer_files` | `file_mime`, `file_size_bytes` | Q06 |
+| `question_grades` | `score`, `feedback`, `graded_by`, `graded_at` | Q01, Q02 |
+| `exam_results` | `final_score`, `is_passed`, `grading_status`, `finalized_at` | Q02, Q04 |
+| `proctor_events` | `event_type`, `event_timestamp`, `metadata` | Q08, Q09 |
+
+Tidak ada `check` constraint, nilai bawaan numerik, atau validasi pada kolom tersebut. `assessments.status` hanya memiliki nilai awal `draft` sebagai keadaan awal siklus, bukan keputusan Q07. Tidak ada endpoint bisnis yang memakai tabel-tabel ini sampai kontrak Bab 7 dan Q01–Q12 dikunci.
