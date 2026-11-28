@@ -16,7 +16,7 @@ Panduan untuk agen AI yang bekerja di repositori `cbt-api` (backend CBT mandiri 
 1. Setiap perubahan harus disertai dokumentasi yang sama: OpenAPI, contoh request/response, ERD/README, dan langkah verifikasi (CBT-R12). Untuk menyiapkan keputusan pembimbing, gunakan `../docs/lembar-konsultasi-cbt.md`.
 2. Migration skeleton dengan kolom `nullable` tanpa default/constraint diizinkan; yang dilarang adalah mengunci Q01–Q12 lewat nilai bawaan, constraint, atau endpoint.
 3. Jangan mengubah `lms-backend/`, `lms-frontend/`, `lms-mobile/`, atau alur `link_cbt`/`token_cbt`/`nilai_cbt` dari repo ini.
-4. Verifikasi memakai `./scripts/verify-local.sh` (Docker, SQLite in-memory); CI menjalankan skrip yang sama.
+4. Verifikasi memakai `./scripts/verify-local.sh` (Docker, SQLite in-memory). Tidak ada GitHub Actions: workflow dihapus 28 Nov 2026 karena akun GitHub terkunci akibat billing; verifikasi lokal satu-satunya gate.
 5. Untuk cakupan menyeluruh, baca `../cbt-frontend/docs/cakupan-seluruh-cbt.md` (di workspace) atau PRD `../CBT-API.md`. Untuk kontrak LMS produksi baca `../docs/peta-integrasi-lms-cbt.md` (menunggu Q12).
 
 ## Perintah
