@@ -17,6 +17,7 @@ Panduan untuk Claude Code saat bekerja di repositori `cbt-api` (backend CBT mand
 2. Migration skeleton dengan kolom `nullable` tanpa default/constraint diizinkan; yang dilarang adalah mengunci Q01–Q12 lewat nilai bawaan, constraint, atau endpoint.
 3. Jangan mengubah `lms-backend/`, `lms-frontend/`, `lms-mobile/`, atau alur `link_cbt`/`token_cbt`/`nilai_cbt` dari repo ini.
 4. Verifikasi memakai `./scripts/verify-local.sh` (Docker, SQLite in-memory); CI menjalankan skrip yang sama.
+5. Untuk kontrak LMS produksi baca `../docs/peta-integrasi-lms-cbt.md` (analisis teknis, menunggu Q12); jangan mengubah LMS tanpa permintaan eksplisit.
 
 ## Perintah
 
