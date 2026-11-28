@@ -13,7 +13,7 @@ Panduan untuk Claude Code saat bekerja di repositori `cbt-api` (backend CBT mand
 
 ## Aturan kerja
 
-1. Setiap perubahan harus disertai dokumentasi yang sama: OpenAPI, contoh request/response, ERD/README, dan langkah verifikasi (CBT-R12).
+1. Setiap perubahan harus disertai dokumentasi yang sama: OpenAPI, contoh request/response, ERD/README, dan langkah verifikasi (CBT-R12). Untuk menyiapkan keputusan pembimbing, gunakan `../docs/lembar-konsultasi-cbt.md`.
 2. Jangan membuat migration atau endpoint yang mengambil keputusan Q01–Q12 tanpa konfirmasi dosen.
 3. Jangan mengubah `lms-backend/`, `lms-frontend/`, `lms-mobile/`, atau alur `link_cbt`/`token_cbt`/`nilai_cbt` dari repo ini.
 4. Verifikasi memakai `./scripts/verify-local.sh` (Docker, SQLite in-memory); CI menjalankan skrip yang sama.
