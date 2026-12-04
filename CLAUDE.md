@@ -18,7 +18,7 @@ Panduan untuk Claude Code saat bekerja di repositori `cbt-api` (backend CBT mand
 2. Migration skeleton dengan kolom `nullable` tanpa default/constraint diizinkan; yang dilarang adalah mengunci Q01–Q12 lewat nilai bawaan, constraint, atau endpoint.
 3. Jangan mengubah `lms-backend/`, `lms-frontend/`, `lms-mobile/`, atau alur `link_cbt`/`token_cbt`/`nilai_cbt` dari repo ini.
 4. Verifikasi memakai `./scripts/verify-local.sh` (Docker, SQLite in-memory). Tidak ada GitHub Actions: workflow dihapus 28 Nov 2026 karena akun GitHub terkunci akibat billing; verifikasi lokal satu-satunya gate.
-5. Untuk kontrak LMS produksi baca `../docs/peta-integrasi-lms-cbt.md` (referensi migrasi aktif; Q12 adalah pertanyaan migrasi, bukan penghalang pengujian); jangan mengubah LMS tanpa permintaan eksplisit.
+5. Untuk kontrak LMS produksi baca `../docs/peta-integrasi-lms-cbt.md` (referensi migrasi aktif; Q12 adalah pertanyaan migrasi, bukan penghalang pengujian); untuk tabel pemetaan `users.id`/`assessments.id`/`exam_results.final_score`/`cbt_token`/`ApiResponse` ke LMS dan urutan perubahan LMS kelak baca `../docs/kontrak-migrasi-lms.md` (salinan juga di `../cbt-frontend/docs/kontrak-migrasi-lms.md`; analisis penulis, bukan keputusan pembimbing). Jangan mengubah LMS tanpa permintaan eksplisit.
 
 ## Perintah
 
