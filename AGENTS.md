@@ -8,7 +8,8 @@ Panduan untuk agen AI yang bekerja di repositori `cbt-api` (backend CBT mandiri 
 - Status saat ini: **fondasi saja**. Satu endpoint `GET /api/health`; format response seragam lewat `app/Traits/ApiResponse.php` dan handler global di `bootstrap/app.php`.
 - `docs/erd-konseptual.md` berisi 10 entitas dengan **schema skeleton** fisik (`2026_11_28_000001_create_cbt_schema_skeleton.php`) + seeder data contoh. `docs/openapi.yaml` dan `docs/postman/` hanya mencakup health.
 - Belum ada: endpoint bisnis, autentikasi/otorisasi, dan aturan yang masih menunggu dosen. Tabel CBT sudah ada tetapi belum dipakai rute mana pun.
-- **Pak Fitrah adalah dosen pembimbing.** Q01–Q12 belum diputuskan; jangan mengunci nilainya di kode atau migrasi.
+- **Arah 4 Desember 2026** (sumber: penulis skripsi): CBT internal **pengganti layanan/API CBT eksternal**, fully internal, dibangun dan diuji terpisah di `cbt-api` + `cbt-frontend`; bukan platform kursus lengkap. Akun internal dengan `cbt_token` adalah identitas fase pengujian; mode `lms` hanya *seam* migrasi, belum diaktifkan.
+- **Pak Fitrah adalah dosen pembimbing.** Q01–Q11 tetap terbuka dan usulannya **provisional**; jangan mengunci nilainya di kode atau migrasi. **Q12 adalah pertanyaan migrasi** ke LMS setelah pengujian, bukan penghalang fase ini.
 - Frontend demo ada di repo terpisah `cbt-frontend/`; jangan digabungkan ke sini.
 
 ## Aturan kerja
@@ -17,7 +18,7 @@ Panduan untuk agen AI yang bekerja di repositori `cbt-api` (backend CBT mandiri 
 2. Migration skeleton dengan kolom `nullable` tanpa default/constraint diizinkan; yang dilarang adalah mengunci Q01–Q12 lewat nilai bawaan, constraint, atau endpoint.
 3. Jangan mengubah `lms-backend/`, `lms-frontend/`, `lms-mobile/`, atau alur `link_cbt`/`token_cbt`/`nilai_cbt` dari repo ini.
 4. Verifikasi memakai `./scripts/verify-local.sh` (Docker, SQLite in-memory). Tidak ada GitHub Actions: workflow dihapus 28 Nov 2026 karena akun GitHub terkunci akibat billing; verifikasi lokal satu-satunya gate.
-5. Untuk cakupan menyeluruh, baca `../cbt-frontend/docs/cakupan-seluruh-cbt.md` (di workspace) atau PRD `../CBT-API.md`. Untuk kontrak LMS produksi baca `../docs/peta-integrasi-lms-cbt.md` (menunggu Q12).
+5. Untuk cakupan menyeluruh, baca `../cbt-frontend/docs/cakupan-seluruh-cbt.md` (di workspace) atau PRD `../CBT-API.md`. Untuk kontrak LMS produksi baca `../docs/peta-integrasi-lms-cbt.md` (referensi migrasi aktif; Q12 adalah pertanyaan migrasi, bukan penghalang pengujian).
 
 ## Perintah
 
