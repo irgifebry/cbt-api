@@ -40,6 +40,8 @@ docker run --rm -v "$PWD:/app" -w /app ucademy-php83-composer php artisan migrat
 
 Migrasi `2026_11_28_000001_create_cbt_schema_skeleton.php` membuat 10 tabel ERD sebagai **schema skeleton**: kolom yang terkait keputusan yang masih terbuka (Q01–Q11; Q12 kini pertanyaan migrasi) sengaja `nullable` dan tanpa nilai bawaan, sehingga struktur tidak mengunci keputusan dosen. Migrasi lanjutan `2026_12_04_000000` mengubah `users.id` dan `personal_access_tokens.tokenable_id` menjadi **UUID** (bukan integer); `000003`–`000004` menambah `courses` dan `course_participants`; `000005` menambah `external_references` sebagai *seam* migrasi. Seluruh identitas yang dipakai adalah UUID internal, bukan ID legasi.
 
+> **Penting:** konversi `2026_12_04_000000` membangun ulang tabel `users`, `sessions`, dan `personal_access_tokens` tanpa memindahkan data. Jika basis data SQLite lokal sudah berisi akun dengan ID integer, hapus `database/database.sqlite` atau jalankan `php artisan migrate:fresh` terlebih dahulu sebelum menerapkan migrasi tersebut.
+
 Data contoh dapat diisi/diisi ulang (aman dijalankan dua kali) dengan:
 
 ```sh
@@ -59,7 +61,7 @@ Seeder `CbtSampleDataSeeder` membuat akun sungguhan di `cbt-api`, bukan ID sampe
 | Attempt | `55555555-5555-4555-8555-555555555555` | — |
 | Peserta kursus | `66666666-6666-4666-8666-666666666666` | — |
 
-Seeder juga mengisi 10 soal empat tipe (pilihan tunggal, beberapa jawaban benar, esai, unggah dokumen) dengan opsi dan kunci, 10 hubungan soal–ujian berbobot **10 setiap soal (total 100)**, satu attempt, jawaban, berkas, nilai, hasil, dan event proctor. Seluruh kolom keputusan Q01–Q11 tetap `null`.
+Seeder juga mengisi 10 soal empat tipe (pilihan tunggal, beberapa jawaban benar, esai, unggah dokumen) dengan opsi dan kunci, 10 hubungan soal–ujian berbobot **10 setiap soal (total 100)**, dan satu attempt. Baris jawaban, berkas, nilai, hasil, dan event proctor hanya **placeholder struktural** — kolom payload Q01–Q11 (isi jawaban, nilai, status, waktu, dan metadata proctor) sengaja `null`, bukan jawaban atau hasil yang sudah terisi.
 
 Koneksi basis data default adalah SQLite dengan berkas `database/database.sqlite`. Pengaturan dapat disesuaikan melalui berkas `.env`; jangan tambahkan kredensial basis data LMS ke layanan ini.
 

@@ -208,6 +208,18 @@ class CbtSampleDataSeeder extends Seeder
      */
     private function hapusDataLama(): void
     {
+        $uuidDemo = [self::UUID_INSTRUKTUR, self::UUID_PESERTA];
+
+        // Token dan sesi lama milik akun demo harus ikut terhapus agar token
+        // yang sudah dicabut tidak tetap valid dan sesi lama tidak tersisa.
+        DB::table('personal_access_tokens')
+            ->whereIn('tokenable_id', $uuidDemo)
+            ->delete();
+
+        DB::table('sessions')
+            ->whereIn('user_id', $uuidDemo)
+            ->delete();
+
         $uuidTetap = [
             self::UUID_ATTEMPT,
             self::UUID_ASSESSMENT,

@@ -232,10 +232,14 @@ Pemetaan peran saat migrasi ke LMS (Q12, **bukan** keputusan dosen dan bukan per
 
 Tabel `external_references` (`database/migrations/2026_12_04_000005_create_external_references_table.php`, model `App\Models\ExternalReference`) adalah satu-satunya tempat menyimpan padanan identitas LMS. Tidak ada endpoint, seeder, atau rute yang mengisinya pada fase pengujian: tabel sengaja kosong dan hanya menyiapkan *seam* untuk Q12.
 
+Spesifikasi §8.3 menetapkan nilai `entity_type` **`assessment|attempt|user|course`**. Tabel di bawah mengikuti daftar tersebut dan menambah satu ekstensi yang disengaja: `schedule` dipakai `cbt-api` untuk padanan `id_jadwal` (masih bagian Q12, belum diputus dan belum dipakai rute mana pun).
+
 | Entitas internal | `entity_type` | Padanan pada `external_id` |
 |---|---|---|
+| `users` | `user` | `id_user` / `id_mahasiswa` |
 | `courses` | `course` | `id_mk` (mata kuliah) |
-| `courses` | `schedule` | `id_jadwal` |
+| `courses` | `schedule` | `id_jadwal` (ekstensi `cbt-api`, bukan nilai §8.3) |
 | `assessments` | `assessment` | `id_tugas` |
+| `exam_attempts` | `attempt` | belum ditentukan |
 
-`external_system` bernilai `lms` sebagai nilai bawaan dan kombinasi `(entity_type, entity_id, external_system)` unik. `entity_id` adalah UUID internal (`courses.id` / `assessments.id`), sedangkan `external_id` adalah string ID LMS yang nullable. Pemetaan lanjutan kelak (`users.id` → `id_user`/`id_mahasiswa`, `exam_results.final_score` → nilai akhir di LMS, token internal → `user_token`) ada di `../docs/kontrak-migrasi-lms.md` — analisis penulis, **bukan** keputusan dosen. Tidak ada koneksi maupun panggilan ke LMS pada fase ini; alur lama di sisi LMS tetap utuh dan tidak diubah dari repositori ini.
+`external_system` bernilai `lms` sebagai nilai bawaan dan kombinasi `(entity_type, entity_id, external_system)` unik. `entity_id` adalah UUID internal (`users.id`, `courses.id`, `assessments.id`, atau `exam_attempts.id`), sedangkan `external_id` adalah string ID LMS yang nullable. Baris `user` dan `attempt` mengikuti §8.3 tetapi belum dipakai endpoint; `schedule` adalah tambahan `cbt-api` untuk `id_jadwal`, bukan keputusan dosen. Pemetaan lanjutan kelak (`exam_results.final_score` → nilai akhir di LMS, token internal → `user_token`) ada di `../docs/kontrak-migrasi-lms.md` — analisis penulis, **bukan** keputusan dosen. Tidak ada koneksi maupun panggilan ke LMS pada fase ini; alur lama di sisi LMS tetap utuh dan tidak diubah dari repositori ini.
