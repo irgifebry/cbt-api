@@ -25,6 +25,7 @@ class CbtIndependentSeederTest extends TestCase
             'user_id' => '22222222-2222-4222-8222-222222222222',
         ]);
         $this->assertSame(10, DB::table('questions')->count());
+    $this->assertLessThanOrEqual(100, (float) DB::table('assessment_questions')->sum('weight'));
         $this->assertSame(0, DB::table('assessments')->where('course_id', 'like', 'sample-%')->count());
 
         $this->seed(CbtSampleDataSeeder::class);

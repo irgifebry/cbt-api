@@ -137,7 +137,7 @@ class CbtSampleDataSeeder extends Seeder
                 'id' => $this->id(20 + $n),
                 'assessment_id' => self::UUID_ASSESSMENT,
                 'question_id' => $this->id($n),
-                'weight' => 25,
+                'weight' => 10,
                 'order_number' => $n,
                 'created_at' => $waktu,
                 'updated_at' => $waktu,
