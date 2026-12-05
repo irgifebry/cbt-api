@@ -4,15 +4,219 @@ namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 
 /**
- * Data contoh untuk schema skeleton. Kolom yang terkait Q01–Q12 sengaja null.
+ * Data contoh schema skeleton memakai identitas internal cbt-api (UUID).
+ *
+ * UUID tetap dipakai agar pengujian bisa merujuk langsung ke akun instruktur,
+ * peserta, kursus, ujian, dan attempt. Kolom keputusan Q01–Q11 sengaja dibiarkan
+ * null sehingga data contoh tidak mengunci keputusan yang belum diambil dosen.
+ * Pengecualian tunggal adalah bobot hubungan soal–ujian yang ditetapkan 25.
  */
 class CbtSampleDataSeeder extends Seeder
 {
+    private const UUID_INSTRUKTUR = '11111111-1111-4111-8111-111111111111';
+
+    private const UUID_PESERTA = '22222222-2222-4222-8222-222222222222';
+
+    private const UUID_KURSUS = '33333333-3333-4333-8333-333333333333';
+
+    private const UUID_ASSESSMENT = '44444444-4444-4444-8444-444444444444';
+
+    private const UUID_ATTEMPT = '55555555-5555-4555-8555-555555555555';
+
+    private const UUID_PESERTA_KURSUS = '66666666-6666-4666-8666-666666666666';
+
     public function run(): void
     {
-        $tables = [
+        $this->hapusDataLama();
+
+        $waktu = now()->toDateTimeString();
+
+        // Dua akun internal. Role peserta adalah default model/migrasi, jadi
+        // instruktur harus dinyatakan eksplisit di sini.
+        DB::table('users')->insert([
+            [
+                'id' => self::UUID_INSTRUKTUR,
+                'name' => 'Instruktur Demo',
+                'email' => 'instruktur@cbt-demo.test',
+                'password' => Hash::make('rahasia123'),
+                'role' => 'instruktur',
+                'created_at' => $waktu,
+                'updated_at' => $waktu,
+            ],
+            [
+                'id' => self::UUID_PESERTA,
+                'name' => 'Peserta Demo',
+                'email' => 'peserta@cbt-demo.test',
+                'password' => Hash::make('rahasia123'),
+                'role' => 'peserta',
+                'created_at' => $waktu,
+                'updated_at' => $waktu,
+            ],
+        ]);
+
+        DB::table('courses')->insert([
+            'id' => self::UUID_KURSUS,
+            'judul' => 'Kursus Demo Internal',
+            'deskripsi' => 'Kursus contoh untuk pengujian CBT internal.',
+            'instruktur_id' => self::UUID_INSTRUKTUR,
+            'created_at' => $waktu,
+            'updated_at' => $waktu,
+        ]);
+
+        DB::table('course_participants')->insert([
+            'id' => self::UUID_PESERTA_KURSUS,
+            'course_id' => self::UUID_KURSUS,
+            'user_id' => self::UUID_PESERTA,
+            'created_at' => $waktu,
+            'updated_at' => $waktu,
+        ]);
+
+        // Kolom penjadwalan/kebijakan ujian sengaja tidak diisi (null).
+        DB::table('assessments')->insert([
+            'id' => self::UUID_ASSESSMENT,
+            'title' => 'Ujian Demo Internal',
+            'description' => 'Ujian contoh dengan sepuluh soal empat tipe.',
+            'instructions' => 'Jawab seluruh soal yang tersedia.',
+            'course_id' => self::UUID_KURSUS,
+            'status' => 'draft',
+            'created_at' => $waktu,
+            'updated_at' => $waktu,
+        ]);
+
+        $soal = [
+            [1, 'single_choice', 'Manakah ibu kota Indonesia?'],
+            [2, 'multiple_choice', 'Pilih dua pernyataan yang benar tentang CBT.'],
+            [3, 'essay', 'Jelaskan tujuan CBT secara singkat.'],
+            [4, 'document_upload', 'Unggah jawaban tertulis Anda.'],
+            [5, 'single_choice', 'Manakah bilangan prima?'],
+            [6, 'multiple_choice', 'Pilih dua warna primer.'],
+            [7, 'essay', 'Jelaskan perbedaan ujian online dan CBT.'],
+            [8, 'document_upload', 'Unggah bukti identitas Anda.'],
+            [9, 'single_choice', 'Manakah planet terbesar?'],
+            [10, 'essay', 'Jelaskan pentingnya pengawasan ujian.'],
+        ];
+
+        foreach ($soal as [$n, $tipe, $teks]) {
+            DB::table('questions')->insert([
+                'id' => $this->id($n),
+                'question_type' => $tipe,
+                'question_text' => $teks,
+                'created_at' => $waktu,
+                'updated_at' => $waktu,
+            ]);
+        }
+
+        foreach ([
+            [11, 1, 'Jakarta', 1, 1],
+            [12, 1, 'Bandung', 0, 2],
+            [13, 2, 'CBT dapat diselenggarakan secara mandiri.', 1, 1],
+            [14, 2, 'CBT selalu memakai pengawas manusia.', 0, 2],
+            [15, 2, 'Jawaban dapat disimpan otomatis.', 1, 3],
+            [16, 5, 'Tujuh', 1, 1],
+            [17, 5, 'Sembilan', 0, 2],
+            [18, 6, 'Merah', 1, 1],
+            [19, 6, 'Kuning', 1, 2],
+            [20, 6, 'Hijau', 0, 3],
+        ] as [$n, $nomorSoal, $teks, $benar, $urutan]) {
+            DB::table('question_options')->insert([
+                'id' => $this->id($n),
+                'question_id' => $this->id($nomorSoal),
+                'option_text' => $teks,
+                'is_correct' => $benar,
+                'order_number' => $urutan,
+                'created_at' => $waktu,
+                'updated_at' => $waktu,
+            ]);
+        }
+
+        foreach ($soal as [$n]) {
+            DB::table('assessment_questions')->insert([
+                'id' => $this->id(20 + $n),
+                'assessment_id' => self::UUID_ASSESSMENT,
+                'question_id' => $this->id($n),
+                'weight' => 25,
+                'order_number' => $n,
+                'created_at' => $waktu,
+                'updated_at' => $waktu,
+            ]);
+        }
+
+        // Status, waktu mulai/kedaluwarsa, nomor attempt, dan urutan soal
+        // tidak diisi karena termasuk kolom keputusan Q01–Q11.
+        DB::table('exam_attempts')->insert([
+            'id' => self::UUID_ATTEMPT,
+            'assessment_id' => self::UUID_ASSESSMENT,
+            'user_id' => self::UUID_PESERTA,
+            'created_at' => $waktu,
+            'updated_at' => $waktu,
+        ]);
+
+        foreach ($soal as [$n]) {
+            DB::table('attempt_answers')->insert([
+                'id' => $this->id(30 + $n),
+                'attempt_id' => self::UUID_ATTEMPT,
+                'question_id' => $this->id($n),
+                'created_at' => $waktu,
+                'updated_at' => $waktu,
+            ]);
+        }
+
+        // Berkas contoh untuk soal unggah dokumen (soal ke-4).
+        DB::table('answer_files')->insert([
+            'id' => $this->id(41),
+            'answer_id' => $this->id(34),
+            'original_filename' => 'jawaban-contoh.txt',
+            'storage_path' => 'private/cbt-demo/jawaban-contoh.txt',
+            'created_at' => $waktu,
+            'updated_at' => $waktu,
+        ]);
+
+        // Nilai, hasil akhir, dan metadata proctor sengaja null.
+        DB::table('question_grades')->insert([
+            'id' => $this->id(42),
+            'answer_id' => $this->id(33),
+            'created_at' => $waktu,
+            'updated_at' => $waktu,
+        ]);
+
+        DB::table('exam_results')->insert([
+            'id' => $this->id(43),
+            'attempt_id' => self::UUID_ATTEMPT,
+            'created_at' => $waktu,
+            'updated_at' => $waktu,
+        ]);
+
+        DB::table('proctor_events')->insert([
+            'id' => $this->id(44),
+            'attempt_id' => self::UUID_ATTEMPT,
+            'created_at' => $waktu,
+            'updated_at' => $waktu,
+        ]);
+    }
+
+    /**
+     * Hapus data lama berprefiks sample- dan data contoh ber-UUID tetap agar
+     * seeder aman dijalankan dua kali. Urutan child → parent menjaga FK SQLite.
+     */
+    private function hapusDataLama(): void
+    {
+        $uuidTetap = [
+            self::UUID_ATTEMPT,
+            self::UUID_ASSESSMENT,
+            self::UUID_KURSUS,
+            self::UUID_PESERTA_KURSUS,
+            self::UUID_INSTRUKTUR,
+            self::UUID_PESERTA,
+        ];
+
+        foreach (range(1, 44) as $n) {
+            $uuidTetap[] = $this->id($n);
+        }
+
+        foreach ([
             'proctor_events',
             'exam_results',
             'question_grades',
@@ -23,131 +227,20 @@ class CbtSampleDataSeeder extends Seeder
             'question_options',
             'questions',
             'assessments',
-        ];
-
-        foreach ($tables as $table) {
-            DB::table($table)->where('id', 'like', 'sample-%')->delete();
+            'course_participants',
+            'courses',
+            'users',
+        ] as $table) {
+            DB::table($table)
+                ->where('id', 'like', 'sample-%')
+                ->orWhereIn('id', $uuidTetap)
+                ->delete();
         }
+    }
 
-        $waktu = now()->toDateTimeString();
-
-        DB::table('assessments')->insert([
-            'id' => 'sample-assessment-1',
-            'title' => 'Contoh Ujian CBT',
-            'description' => 'Ujian contoh untuk demonstrasi skema.',
-            'instructions' => 'Jawab seluruh soal yang tersedia.',
-            'course_id' => 'sample-course-1',
-            'status' => 'draft',
-            'created_at' => $waktu,
-            'updated_at' => $waktu,
-        ]);
-
-        $soal = [
-            ['sample-soal-1', 'single_choice', 'Manakah ibu kota Indonesia?'],
-            ['sample-soal-2', 'essay', 'Jelaskan tujuan CBT secara singkat.'],
-            ['sample-soal-3', 'multiple_choice', 'Pilih dua pernyataan yang benar.'],
-            ['sample-soal-4', 'document_upload', 'Unggah jawaban tertulis Anda.'],
-        ];
-
-        foreach ($soal as [$id, $tipe, $teks]) {
-            DB::table('questions')->insert([
-                'id' => $id,
-                'question_type' => $tipe,
-                'question_text' => $teks,
-                'explanation' => null,
-                'created_at' => $waktu,
-                'updated_at' => $waktu,
-            ]);
-        }
-
-        foreach ([
-            ['sample-opsi-1a', 'sample-soal-1', 'Jakarta', 1, 1],
-            ['sample-opsi-1b', 'sample-soal-1', 'Bandung', 0, 2],
-            ['sample-opsi-3a', 'sample-soal-3', 'CBT dapat diselenggarakan secara mandiri.', 1, 1],
-            ['sample-opsi-3b', 'sample-soal-3', 'CBT selalu memakai pengawas manusia.', 0, 2],
-            ['sample-opsi-3c', 'sample-soal-3', 'Jawaban dapat disimpan otomatis.', 1, 3],
-        ] as [$id, $idSoal, $teks, $benar, $urutan]) {
-            DB::table('question_options')->insert([
-                'id' => $id,
-                'question_id' => $idSoal,
-                'option_text' => $teks,
-                'is_correct' => $benar,
-                'order_number' => $urutan,
-                'created_at' => $waktu,
-                'updated_at' => $waktu,
-            ]);
-        }
-
-        foreach ($soal as $index => [$id]) {
-            DB::table('assessment_questions')->insert([
-                'id' => 'sample-hub-'.($index + 1),
-                'assessment_id' => 'sample-assessment-1',
-                'question_id' => $id,
-                'weight' => 25,
-                'order_number' => $index + 1,
-                'created_at' => $waktu,
-                'updated_at' => $waktu,
-            ]);
-        }
-
-        DB::table('exam_attempts')->insert([
-            'id' => 'sample-attempt-1',
-            'assessment_id' => 'sample-assessment-1',
-            'user_id' => 'peserta-contoh-1',
-            'started_at' => $waktu,
-            'created_at' => $waktu,
-            'updated_at' => $waktu,
-        ]);
-
-        foreach ([
-            ['sample-jawaban-1', 'sample-soal-1', null, json_encode(['sample-opsi-1a'])],
-            ['sample-jawaban-2', 'sample-soal-2', 'Jawaban esai contoh.', null],
-            ['sample-jawaban-3', 'sample-soal-3', null, json_encode(['sample-opsi-3a', 'sample-opsi-3c'])],
-            ['sample-jawaban-4', 'sample-soal-4', null, null],
-        ] as [$id, $idSoal, $teks, $opsi]) {
-            DB::table('attempt_answers')->insert([
-                'id' => $id,
-                'attempt_id' => 'sample-attempt-1',
-                'question_id' => $idSoal,
-                'text_answer' => $teks,
-                'selected_options' => $opsi,
-                'answered_at' => $waktu,
-                'created_at' => $waktu,
-                'updated_at' => $waktu,
-            ]);
-        }
-
-        DB::table('answer_files')->insert([
-            'id' => 'sample-berkas-1',
-            'answer_id' => 'sample-jawaban-4',
-            'original_filename' => 'contoh.txt',
-            'storage_path' => 'private/sample/contoh.txt',
-            'created_at' => $waktu,
-            'updated_at' => $waktu,
-        ]);
-
-        DB::table('question_grades')->insert([
-            'id' => 'sample-nilai-1',
-            'answer_id' => 'sample-jawaban-2',
-            'created_at' => $waktu,
-            'updated_at' => $waktu,
-        ]);
-
-        DB::table('exam_results')->insert([
-            'id' => 'sample-hasil-1',
-            'attempt_id' => 'sample-attempt-1',
-            'created_at' => $waktu,
-            'updated_at' => $waktu,
-        ]);
-
-        DB::table('proctor_events')->insert([
-            'id' => 'sample-proctor-1',
-            'attempt_id' => 'sample-attempt-1',
-            'event_type' => 'tab_hidden',
-            'event_timestamp' => $waktu,
-            'metadata' => json_encode(['sumber' => 'demo']),
-            'created_at' => $waktu,
-            'updated_at' => $waktu,
-        ]);
+    /** ID deterministik berbentuk UUID v4 agar dapat dihapus dan disisipkan ulang. */
+    private function id(int $n): string
+    {
+        return sprintf('%08d-0000-4000-8000-%012d', $n, $n);
     }
 }
