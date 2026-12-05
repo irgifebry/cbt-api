@@ -167,3 +167,16 @@ Migration: `database/migrations/2026_11_28_000001_create_cbt_schema_skeleton.php
 | `proctor_events` | `event_type`, `event_timestamp`, `metadata` | Q08, Q09 |
 
 Tidak ada `check` constraint, nilai bawaan numerik, atau validasi pada kolom tersebut. `assessments.status` hanya memiliki nilai awal `draft` sebagai keadaan awal siklus, bukan keputusan Q07. Tidak ada endpoint bisnis yang memakai tabel-tabel ini sampai kontrak Bab 7 dan Q01–Q12 dikunci.
+
+---
+
+## 5. Tabel identitas untuk pengujian internal (di luar 10 entitas CBT)
+
+Dua tabel berikut bukan entitas CBT Bab 9 dan tidak termasuk 10 tabel schema skeleton di atas. Keduanya mendukung autentikasi internal `cbt-api` pada fase pengujian; mode `lms` tetap *seam* migrasi, belum diaktifkan.
+
+| Tabel | Kolom relevan | Keterangan |
+|---|---|---|
+| `users` | `id`, `name`, `email`, `password` (hashed), `role`, `email_verified_at`, `timestamps` | Akun internal. `role` bernilai `peserta` untuk registrasi publik; `instruktur` dibuat internal/seed. Nilai `role` tidak boleh diambil dari input registrasi. |
+| `personal_access_tokens` | `id`, `tokenable_type`, `tokenable_id`, `name`, `token` (hash), `abilities`, `last_used_at`, `expires_at`, `timestamps` | Token Sanctum (`cbt-web`) yang dicabut saat logout. Token plaintext hanya dikembalikan sekali saat register/login. |
+
+Pemetaan peran saat migrasi ke LMS (Q12, **bukan** keputusan dosen dan bukan perilaku aktif): `instruktur` → `Dosen`, `peserta` → `Mahasiswa`. Tabel-tabel ini tidak menambah atau mengunci keputusan Q01–Q11; tidak ada kolom bertema ujian yang dipindahkan ke sini. Kontrak endpoint terkait ada di `openapi.yaml` dan diuji oleh `tests/Feature/AuthTest.php`.

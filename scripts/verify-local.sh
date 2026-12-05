@@ -42,6 +42,10 @@ routes = json.loads(os.environ["ROUTES_JSON"])
 actual = sorted((route["method"], route["uri"]) for route in routes)
 expected = sorted([
     ("GET|HEAD", "api/health"),
+    ("POST", "api/register"),
+    ("POST", "api/login"),
+    ("POST", "api/logout"),
+    ("GET|HEAD", "api/me"),
     ("GET|HEAD", "up"),
 ])
 

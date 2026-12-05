@@ -60,7 +60,7 @@ Pastikan Docker Desktop tetap aktif selama server berjalan. Health check bawaan 
 
 - [Spesifikasi OpenAPI](docs/openapi.yaml) — Kontrak resmi endpoint yang telah diimplementasikan.
 - [Koleksi Postman](docs/postman/CBT-API.postman_collection.json) — Berkas koleksi untuk pengujian endpoint di Postman.
-- [Diagram ERD Konseptual](docs/erd-konseptual.md) — Pemodelan relasi entitas basis data (PRD Bab 9).
+- [Diagram ERD Konseptual](docs/erd-konseptual.md) — Pemodelan relasi entitas basis data (PRD Bab 9) dan tabel identitas internal (`users.role`, `personal_access_tokens`).
 
 Koleksi Postman memiliki variabel `baseUrl` dengan nilai default `http://localhost:8000`. Sesuaikan di Postman jika server lokal menggunakan port lain.
 
@@ -96,6 +96,49 @@ Seluruh endpoint API menggunakan format JSON terstandarisasi:
   ```
 - **Keamanan & Privasi:** Hanya memeriksa ketersediaan service; tidak mengekspos kredensial, konfigurasi environment, data debug, maupun data pengguna.
 
+### Autentikasi internal (fase pengujian)
+
+Autentikasi internal tersedia untuk pengujian; endpoint bisnis masih menunggu Q01–Q11. Token Sanctum dikirim sebagai `Authorization: Bearer <token>`. Registrasi publik hanya membuat `peserta`; nilai `role` yang dikirim klien diabaikan. Akun `instruktur` dibuat secara internal/seed.
+
+| Endpoint | Auth | Fungsi |
+|---|---|---|
+| `POST /api/register` | publik | Membuat akun `peserta` + token (`201`). |
+| `POST /api/login` | publik | Memverifikasi kredensial + token baru (`200`); salah kredensial `422`. |
+| `GET /api/me` | Bearer token | Profil pengguna pemegang token (`200`); tanpa token `401`. |
+| `POST /api/logout` | Bearer token | Mencabut token yang sedang dipakai (`200`). |
+
+Contoh registrasi (perhatikan `role: "instruktur"` diabaikan):
+
+```sh
+curl -X POST http://localhost:8000/api/register \
+  -H 'Accept: application/json' -H 'Content-Type: application/json' \
+  -d '{"name":"Peserta Baru","email":"peserta-baru@example.test","password":"rahasia123","password_confirmation":"rahasia123","role":"instruktur"}'
+```
+
+```json
+{
+  "success": true,
+  "message": "Registrasi berhasil",
+  "data": {
+    "user": {"id": 1, "name": "Peserta Baru", "email": "peserta-baru@example.test", "email_verified_at": null, "role": "peserta", "created_at": "...", "updated_at": "..."},
+    "token": "1|exampleCbtWebToken"
+  }
+}
+```
+
+Contoh login, profil, dan logout:
+
+```sh
+curl -X POST http://localhost:8000/api/login -H 'Content-Type: application/json' \
+  -d '{"email":"peserta-baru@example.test","password":"rahasia123"}'
+curl http://localhost:8000/api/me -H 'Accept: application/json' -H 'Authorization: Bearer <token>'
+curl -X POST http://localhost:8000/api/logout -H 'Accept: application/json' -H 'Authorization: Bearer <token>'
+```
+
+Respons login memakai format yang sama dengan registrasi (`message: "Login berhasil"`). `GET /api/me` mengembalikan `{"success":true,"message":"Data profil berhasil diambil","data":{...user...}}`; logout mengembalikan `{"success":true,"message":"Logout berhasil","data":null}`. Kredensial salah menghasilkan `{"success":false,"message":"Email atau kata sandi tidak valid.","errors":null}` dengan HTTP 422; tanpa token, `{"success":false,"message":"Autentikasi diperlukan.","errors":null}` dengan HTTP 401.
+
+> **Pemetaan peran untuk migrasi (Q12, bukan keputusan dosen, belum aktif):** `instruktur` → `Dosen`, `peserta` → `Mahasiswa`. Mode `lms` (`user_token`/`user_role`) tetap *seam* migrasi; tidak ada koneksi ke LMS pada fase ini.
+
 ## Pengujian Otomatis
 
 Jalankan skrip verifikasi lokal dari direktori kerja mana pun:
@@ -104,7 +147,7 @@ Jalankan skrip verifikasi lokal dari direktori kerja mana pun:
 ./scripts/verify-local.sh
 ```
 
-Skrip tersebut akan membangun Docker image, menjalankan migrasi pada basis data SQLite in-memory yang terisolasi, mengeksekusi seluruh pengujian unit/feature, dan memverifikasi bahwa hanya rute `/api/health` dan `/up` yang terdaftar. Skrip tidak akan menyentuh atau memodifikasi berkas database pengembangan lokal `database/database.sqlite`.
+Skrip tersebut akan membangun Docker image, menjalankan migrasi pada basis data SQLite in-memory yang terisolasi, mengeksekusi seluruh pengujian unit/feature, dan memverifikasi bahwa rute yang terdaftar hanya `/api/health`, `/api/register`, `/api/login`, `/api/logout`, `/api/me`, dan `/up` (tanpa rute LMS maupun `sanctum/csrf-cookie`). Skrip tidak akan menyentuh atau memodifikasi berkas database pengembangan lokal `database/database.sqlite`.
 
 Jalankan test suite langsung dari root repositori:
 
@@ -117,10 +160,11 @@ Jalankan pengujian tertentu:
 ```sh
 docker run --rm -v "$PWD:/app" -w /app ucademy-php83-composer php artisan test --filter=ApiResponseFormatTest
 docker run --rm -v "$PWD:/app" -w /app ucademy-php83-composer php artisan test --filter=HealthEndpointTest
+docker run --rm -v "$PWD:/app" -w /app ucademy-php83-composer php artisan test --filter=AuthTest
 docker run --rm -v "$PWD:/app" -w /app ucademy-php83-composer php artisan test --filter=ApiDocumentationContractTest
 docker run --rm -v "$PWD:/app" -w /app ucademy-php83-composer php artisan test --filter=CbtSchemaSkeletonTest
 ```
 
 ## Batasan Cakupan Saat Ini
 
-Repositori ini memuat fondasi REST API **CBT internal pengganti layanan eksternal**: kontrak dokumentasi health check, standar error handling, dan schema skeleton 10 tabel ERD beserta data contoh. Kolom yang terkait Q01–Q11 sengaja `nullable` tanpa nilai bawaan agar tidak mengunci keputusan yang belum diambil. Belum ada autentikasi internal (`cbt_token`) maupun endpoint bisnis ujian CBT; tabel-tabel belum dipakai rute mana pun. Tidak ada panggilan ke API CBT eksternal, tidak ada koneksi ke LMS pada fase ini, dan belum siap untuk produksi. Untuk arah/desain rujuk tautan di bagian atas; untuk pemindahan ke LMS kelak rujuk [peta integrasi — referensi migrasi aktif](https://github.com/irgifebry/cbt-frontend/blob/main/docs/peta-integrasi-lms-cbt.md).
+Repositori ini memuat fondasi REST API **CBT internal pengganti layanan eksternal**: kontrak dokumentasi health check, standar error handling, autentikasi internal berbasis token (`cbt_token`) untuk pengujian, dan schema skeleton 10 tabel ERD beserta data contoh. Kolom yang terkait Q01–Q11 sengaja `nullable` tanpa nilai bawaan agar tidak mengunci keputusan yang belum diambil. **Autentikasi internal tersedia untuk pengujian; endpoint bisnis masih menunggu Q01–Q11** dan tabel-tabel CBT belum dipakai rute mana pun. Tidak ada panggilan ke API CBT eksternal, tidak ada koneksi ke LMS pada fase ini, dan belum siap untuk produksi. Untuk arah/desain rujuk tautan di bagian atas; untuk pemindahan ke LMS kelak rujuk [peta integrasi — referensi migrasi aktif](https://github.com/irgifebry/cbt-frontend/blob/main/docs/peta-integrasi-lms-cbt.md).

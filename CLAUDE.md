@@ -5,9 +5,9 @@ Panduan untuk Claude Code saat bekerja di repositori `cbt-api` (backend CBT mand
 ## Konteks singkat
 
 - Laravel 13 / PHP 8.3, berjalan lewat Docker image `ucademy-php83-composer`, SQLite lokal.
-- Status saat ini: **fondasi saja**. Satu endpoint `GET /api/health`; format response seragam lewat `app/Traits/ApiResponse.php` dan handler global di `bootstrap/app.php`.
-- `docs/erd-konseptual.md` berisi 10 entitas dengan **schema skeleton** fisik (`2026_11_28_000001_create_cbt_schema_skeleton.php`) + seeder data contoh. `docs/openapi.yaml` dan `docs/postman/` hanya mencakup health.
-- Belum ada: endpoint bisnis, autentikasi/otorisasi, dan aturan yang masih menunggu dosen. Tabel CBT sudah ada tetapi belum dipakai rute mana pun.
+- Status saat ini: **fondasi + autentikasi internal**. Endpoint: `GET /api/health`, `POST /api/register`, `POST /api/login`, `POST /api/logout`, `GET /api/me`; format response seragam lewat `app/Traits/ApiResponse.php` dan handler global di `bootstrap/app.php`.
+- `docs/erd-konseptual.md` berisi 10 entitas CBT dengan **schema skeleton** fisik (`2026_11_28_000001_create_cbt_schema_skeleton.php`) + seeder, serta §5 tabel identitas internal (`users.role`, `personal_access_tokens`). `docs/openapi.yaml` dan `docs/postman/` mencakup health dan empat endpoint autentikasi.
+- Autentikasi internal (`cbt_token` memakai token Sanctum) tersedia untuk pengujian: registrasi publik selalu `peserta`, input `role` diabaikan; `instruktur` dibuat internal/seed. Belum ada: endpoint bisnis, otorisasi peran, dan aturan yang masih menunggu dosen. Tabel CBT belum dipakai rute mana pun; mode `lms` belum aktif.
 - **Arah 4 Desember 2026** (sumber: penulis skripsi): CBT internal **pengganti layanan/API CBT eksternal**, fully internal, dibangun dan diuji terpisah di `cbt-api` + `cbt-frontend`; bukan platform kursus lengkap. Akun internal dengan `cbt_token` adalah identitas fase pengujian; mode `lms` hanya *seam* migrasi, belum diaktifkan.
 - **Pak Fitrah adalah dosen pembimbing.** Q01–Q11 tetap terbuka dan usulannya **provisional**; jangan mengunci nilainya di kode atau migrasi. **Q12 adalah pertanyaan migrasi** ke LMS setelah pengujian, bukan penghalang fase ini.
 - Frontend demo ada di repo terpisah `cbt-frontend/`; jangan digabungkan ke sini.
