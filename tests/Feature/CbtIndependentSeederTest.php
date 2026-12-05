@@ -25,8 +25,20 @@ class CbtIndependentSeederTest extends TestCase
             'user_id' => '22222222-2222-4222-8222-222222222222',
         ]);
         $this->assertSame(10, DB::table('questions')->count());
-        $this->assertLessThanOrEqual(100, (float) DB::table('assessment_questions')->sum('weight'));
+        $this->assertSame(100, (int) DB::table('assessment_questions')->sum('weight'));
         $this->assertSame(0, DB::table('assessments')->where('course_id', 'like', 'sample-%')->count());
+
+        // Soal pilihan tunggal ke-9 punya opsi dan satu kunci agar dapat dijawab.
+        $soalPlanet = DB::table('questions')->where('question_text', 'Manakah planet terbesar?')->first();
+        $this->assertNotNull($soalPlanet);
+        $this->assertGreaterThanOrEqual(
+            2,
+            DB::table('question_options')->where('question_id', $soalPlanet->id)->count()
+        );
+        $this->assertSame(
+            1,
+            DB::table('question_options')->where('question_id', $soalPlanet->id)->where('is_correct', 1)->count()
+        );
 
         $this->seed(CbtSampleDataSeeder::class);
         $this->assertSame(10, DB::table('questions')->count());

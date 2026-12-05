@@ -102,7 +102,7 @@ class CbtSchemaSkeletonTest extends TestCase
         foreach (self::DECISION_COLUMNS as $table => $names) {
             foreach ($names as $name) {
                 if ($table === 'assessment_questions' && $name === 'weight') {
-                    continue; // Bobot 25 ditetapkan eksplisit; skemanya tetap nullable tanpa default.
+                    continue; // Bobot 10 per soal (total 100) ditetapkan eksplisit; skemanya tetap nullable tanpa default.
                 }
 
                 $this->assertSame(

@@ -12,7 +12,8 @@ use Illuminate\Support\Facades\Hash;
  * UUID tetap dipakai agar pengujian bisa merujuk langsung ke akun instruktur,
  * peserta, kursus, ujian, dan attempt. Kolom keputusan Q01–Q11 sengaja dibiarkan
  * null sehingga data contoh tidak mengunci keputusan yang belum diambil dosen.
- * Pengecualian tunggal adalah bobot hubungan soal–ujian yang ditetapkan 25.
+ * Pengecualian tunggal adalah bobot hubungan soal–ujian yang ditetapkan 10
+ * untuk setiap soal (10 soal × 10 = total 100, sesuai batas CBT-R05).
  */
 class CbtSampleDataSeeder extends Seeder
 {
@@ -120,6 +121,10 @@ class CbtSampleDataSeeder extends Seeder
             [18, 6, 'Merah', 1, 1],
             [19, 6, 'Kuning', 1, 2],
             [20, 6, 'Hijau', 0, 3],
+            // Soal 9 (pilihan tunggal) juga perlu opsi agar contoh dapat dijawab.
+            [45, 9, 'Jupiter', 1, 1],
+            [46, 9, 'Saturnus', 0, 2],
+            [47, 9, 'Bumi', 0, 3],
         ] as [$n, $nomorSoal, $teks, $benar, $urutan]) {
             DB::table('question_options')->insert([
                 'id' => $this->id($n),
@@ -212,7 +217,7 @@ class CbtSampleDataSeeder extends Seeder
             self::UUID_PESERTA,
         ];
 
-        foreach (range(1, 44) as $n) {
+        foreach (range(1, 47) as $n) {
             $uuidTetap[] = $this->id($n);
         }
 

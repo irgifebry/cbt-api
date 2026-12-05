@@ -38,11 +38,28 @@ Menjalankan migrasi ke basis data SQLite lokal:
 docker run --rm -v "$PWD:/app" -w /app ucademy-php83-composer php artisan migrate
 ```
 
-Migrasi `2026_11_28_000001_create_cbt_schema_skeleton.php` membuat 10 tabel ERD sebagai **schema skeleton**: kolom yang terkait keputusan yang masih terbuka (Q01–Q11; Q12 kini pertanyaan migrasi) sengaja `nullable` dan tanpa nilai bawaan, sehingga struktur tidak mengunci keputusan dosen. Data contoh dapat diisi/diisi ulang dengan:
+Migrasi `2026_11_28_000001_create_cbt_schema_skeleton.php` membuat 10 tabel ERD sebagai **schema skeleton**: kolom yang terkait keputusan yang masih terbuka (Q01–Q11; Q12 kini pertanyaan migrasi) sengaja `nullable` dan tanpa nilai bawaan, sehingga struktur tidak mengunci keputusan dosen. Migrasi lanjutan `2026_12_04_000000` mengubah `users.id` dan `personal_access_tokens.tokenable_id` menjadi **UUID** (bukan integer); `000003`–`000004` menambah `courses` dan `course_participants`; `000005` menambah `external_references` sebagai *seam* migrasi. Seluruh identitas yang dipakai adalah UUID internal, bukan ID legasi.
+
+Data contoh dapat diisi/diisi ulang (aman dijalankan dua kali) dengan:
 
 ```sh
 docker run --rm -v "$PWD:/app" -w /app ucademy-php83-composer php artisan db:seed --class=CbtSampleDataSeeder
 ```
+
+### Akun dan data demo internal
+
+Seeder `CbtSampleDataSeeder` membuat akun sungguhan di `cbt-api`, bukan ID sampel maupun akun LMS. Kata sandi kedua akun demo adalah **`rahasia123`** (tersimpan ter-hash); gunakan `POST /api/login` dengan email yang tercantum di bawah.
+
+| Entitas | UUID tetap | Email demo |
+|---|---|---|
+| Instruktur | `11111111-1111-4111-8111-111111111111` | `instruktur@cbt-demo.test` |
+| Peserta | `22222222-2222-4222-8222-222222222222` | `peserta@cbt-demo.test` |
+| Kursus | `33333333-3333-4333-8333-333333333333` | — |
+| Assessment | `44444444-4444-4444-8444-444444444444` | — |
+| Attempt | `55555555-5555-4555-8555-555555555555` | — |
+| Peserta kursus | `66666666-6666-4666-8666-666666666666` | — |
+
+Seeder juga mengisi 10 soal empat tipe (pilihan tunggal, beberapa jawaban benar, esai, unggah dokumen) dengan opsi dan kunci, 10 hubungan soal–ujian berbobot **10 setiap soal (total 100)**, satu attempt, jawaban, berkas, nilai, hasil, dan event proctor. Seluruh kolom keputusan Q01–Q11 tetap `null`.
 
 Koneksi basis data default adalah SQLite dengan berkas `database/database.sqlite`. Pengaturan dapat disesuaikan melalui berkas `.env`; jangan tambahkan kredensial basis data LMS ke layanan ini.
 
@@ -60,7 +77,7 @@ Pastikan Docker Desktop tetap aktif selama server berjalan. Health check bawaan 
 
 - [Spesifikasi OpenAPI](docs/openapi.yaml) — Kontrak resmi endpoint yang telah diimplementasikan.
 - [Koleksi Postman](docs/postman/CBT-API.postman_collection.json) — Berkas koleksi untuk pengujian endpoint di Postman.
-- [Diagram ERD Konseptual](docs/erd-konseptual.md) — Pemodelan relasi entitas basis data (PRD Bab 9) dan tabel identitas internal (`users.role`, `personal_access_tokens`).
+- [Diagram ERD Konseptual](docs/erd-konseptual.md) — Pemodelan relasi entitas basis data (PRD Bab 9), tabel identitas internal (`users.id` UUID, `users.role`, `personal_access_tokens.tokenable_id` UUID), kursus internal (`courses`, `course_participants`), dan *seam* migrasi (`external_references`).
 
 Koleksi Postman memiliki variabel `baseUrl` dengan nilai default `http://localhost:8000`. Sesuaikan di Postman jika server lokal menggunakan port lain.
 
@@ -120,7 +137,7 @@ curl -X POST http://localhost:8000/api/register \
   "success": true,
   "message": "Registrasi berhasil",
   "data": {
-    "user": {"id": 1, "name": "Peserta Baru", "email": "peserta-baru@example.test", "email_verified_at": null, "role": "peserta", "created_at": "...", "updated_at": "..."},
+    "user": {"id": "9d1c5e2a-3b4f-4c6d-8e5a-7f0b2c9d1e34", "name": "Peserta Baru", "email": "peserta-baru@example.test", "email_verified_at": null, "role": "peserta", "created_at": "...", "updated_at": "..."},
     "token": "1|exampleCbtWebToken"
   }
 }
@@ -163,8 +180,20 @@ docker run --rm -v "$PWD:/app" -w /app ucademy-php83-composer php artisan test -
 docker run --rm -v "$PWD:/app" -w /app ucademy-php83-composer php artisan test --filter=AuthTest
 docker run --rm -v "$PWD:/app" -w /app ucademy-php83-composer php artisan test --filter=ApiDocumentationContractTest
 docker run --rm -v "$PWD:/app" -w /app ucademy-php83-composer php artisan test --filter=CbtSchemaSkeletonTest
+docker run --rm -v "$PWD:/app" -w /app ucademy-php83-composer php artisan test --filter=CbtIndependentSeederTest
+docker run --rm -v "$PWD:/app" -w /app ucademy-php83-composer php artisan test --filter=CourseStructureTest
 ```
+
+### Verifikasi akhir terhadap identitas LMS
+
+Gate berikut memeriksa bahwa tidak ada identitas era LMS yang dipakai sebagai data aktif:
+
+```sh
+grep -R 'sample-\|link_cbt\|token_cbt\|nilai_cbt' database tests docs README.md | head
+```
+
+Kecocokan yang **diizinkan** (bukan pemakaian aktif): (1) paragraf status di README yang menyebut alur lama LMS hanya sebagai *acuan migrasi*; (2) predikat pembersih `where('id', 'like', 'sample-%')` dan assertion negatif di seeder/test untuk membuang/membuktikan tidak ada baris legasi; (3) kata "prefiks sample-" pada komentar; (4) baris perintah dan catatan ini sendiri. Kecocokan (1)–(3) sudah ada sebelum Task 3 dan tidak boleh dihapus tanpa mengubah konvensi dokumentasi repo. Pemeriksaan yang lebih ketat — tidak ada ID legasi pada baris yang di-seed, tidak ada rute LMS, dan tidak ada kolom keputusan yang terisi — dijamin oleh `CbtIndependentSeederTest`, `CbtSchemaSkeletonTest`, dan `./scripts/verify-local.sh`.
 
 ## Batasan Cakupan Saat Ini
 
-Repositori ini memuat fondasi REST API **CBT internal pengganti layanan eksternal**: kontrak dokumentasi health check, standar error handling, autentikasi internal berbasis token (`cbt_token`) untuk pengujian, dan schema skeleton 10 tabel ERD beserta data contoh. Kolom yang terkait Q01–Q11 sengaja `nullable` tanpa nilai bawaan agar tidak mengunci keputusan yang belum diambil. **Autentikasi internal tersedia untuk pengujian; endpoint bisnis masih menunggu Q01–Q11** dan tabel-tabel CBT belum dipakai rute mana pun. Tidak ada panggilan ke API CBT eksternal, tidak ada koneksi ke LMS pada fase ini, dan belum siap untuk produksi. Untuk arah/desain rujuk tautan di bagian atas; untuk pemindahan ke LMS kelak rujuk [peta integrasi — referensi migrasi aktif](https://github.com/irgifebry/cbt-frontend/blob/main/docs/peta-integrasi-lms-cbt.md).
+Repositori ini memuat fondasi REST API **CBT internal pengganti layanan eksternal**: kontrak dokumentasi health check, standar error handling, autentikasi internal berbasis token (`cbt_token`) untuk pengujian, schema skeleton 10 tabel ERD, tabel identitas ber-UUID, `courses`/`course_participants`, *seam* `external_references`, dan data contoh berupa akun/kursus/ujian internal. Kolom yang terkait Q01–Q11 sengaja `nullable` tanpa nilai bawaan agar tidak mengunci keputusan yang belum diambil. **Autentikasi internal tersedia untuk pengujian; endpoint bisnis masih menunggu Q01–Q11** dan tabel-tabel CBT belum dipakai rute mana pun. Tidak ada panggilan ke API CBT eksternal, tidak ada koneksi ke LMS pada fase ini, dan belum siap untuk produksi. Untuk arah/desain rujuk tautan di bagian atas; untuk pemindahan ke LMS kelak rujuk [peta integrasi — referensi migrasi aktif](https://github.com/irgifebry/cbt-frontend/blob/main/docs/peta-integrasi-lms-cbt.md).

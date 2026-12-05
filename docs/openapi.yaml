@@ -3,7 +3,7 @@
   "info": {
     "title": "API CBT U-Cademy",
     "version": "0.1.0",
-    "description": "API CBT internal pengganti layanan eksternal: health check dan autentikasi internal berbasis token untuk pengujian. Endpoint bisnis ujian masih menunggu keputusan Q01–Q11. Mode lms hanya seam migrasi, belum diaktifkan."
+    "description": "API CBT internal pengganti layanan eksternal: health check dan autentikasi internal berbasis token untuk pengujian. Identitas internal memakai UUID (users.id, tokenable_id); kursus internal dan external_references disiapkan untuk migrasi. Endpoint bisnis ujian masih menunggu keputusan Q01–Q11. Mode lms hanya seam migrasi, belum diaktifkan."
   },
   "servers": [
     {
@@ -24,7 +24,7 @@
         "type": "object",
         "required": ["id", "name", "email", "role"],
         "properties": {
-          "id": {"type": "integer"},
+          "id": {"type": "string", "format": "uuid", "description": "UUID akun internal cbt-api (sejak migrasi 2026_12_04_000000), bukan ID numerik LMS."},
           "name": {"type": "string"},
           "email": {"type": "string", "format": "email"},
           "email_verified_at": {"type": ["string", "null"], "format": "date-time"},
@@ -142,7 +142,7 @@
                   "message": "Registrasi berhasil",
                   "data": {
                     "user": {
-                      "id": 1,
+                      "id": "9d1c5e2a-3b4f-4c6d-8e5a-7f0b2c9d1e34",
                       "name": "Peserta Baru",
                       "email": "peserta-baru@example.test",
                       "email_verified_at": null,
@@ -223,7 +223,7 @@
                   "message": "Login berhasil",
                   "data": {
                     "user": {
-                      "id": 1,
+                      "id": "9d1c5e2a-3b4f-4c6d-8e5a-7f0b2c9d1e34",
                       "name": "Peserta Baru",
                       "email": "peserta-baru@example.test",
                       "email_verified_at": null,
@@ -323,7 +323,7 @@
                   "success": true,
                   "message": "Data profil berhasil diambil",
                   "data": {
-                    "id": 1,
+                    "id": "9d1c5e2a-3b4f-4c6d-8e5a-7f0b2c9d1e34",
                     "name": "Peserta Baru",
                     "email": "peserta-baru@example.test",
                     "email_verified_at": null,

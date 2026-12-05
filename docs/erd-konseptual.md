@@ -2,7 +2,7 @@
 
 Dokumen ini mendokumentasikan pemodelan data konseptual untuk REST API Computer Based Test (CBT) mandiri U-Cademy, mengacu pada **PRD Bab 9**.
 
-> **Status Skema:** Konseptual dan fisik (*schema skeleton*). Tabel-tabel di bawah ini sudah dibuat oleh `database/migrations/2026_11_28_000001_create_cbt_schema_skeleton.php`. Kolom yang berkaitan dengan Q01–Q12 sengaja `nullable` dan tanpa nilai bawaan: skema menyimpan struktur, **bukan keputusan dosen**. Lihat §4.
+> **Status Skema:** Konseptual dan fisik (*schema skeleton*). Sepuluh entitas CBT dibuat oleh `database/migrations/2026_11_28_000001_create_cbt_schema_skeleton.php`; tabel identitas/kursus internal menyusul lewat migrasi `2026_12_04_000000`–`000005` (UUID `users.id`, `personal_access_tokens`, `courses`, `course_participants`, `external_references`). Kolom yang berkaitan dengan Q01–Q11 sengaja `nullable` dan tanpa nilai bawaan: skema menyimpan struktur, **bukan keputusan dosen**. Lihat §4 dan §5.
 
 ---
 
@@ -10,6 +10,13 @@ Dokumen ini mendokumentasikan pemodelan data konseptual untuk REST API Computer 
 
 ```mermaid
 erDiagram
+    USERS ||--o{ COURSES : "mengajar (instruktur)"
+    COURSES ||--o{ COURSE_PARTICIPANTS : "mendaftarkan peserta"
+    USERS ||--o{ COURSE_PARTICIPANTS : "mengikuti kursus"
+    COURSES ||--o{ ASSESSMENTS : "memiliki ujian internal"
+    USERS ||--o{ EXAM_ATTEMPTS : "mengerjakan ujian"
+    USERS ||--o{ QUESTION_GRADES : "menilai (instruktur)"
+
     ASSESSMENTS ||--o{ ASSESSMENT_QUESTIONS : "memiliki daftar soal"
     QUESTIONS ||--o{ ASSESSMENT_QUESTIONS : "digunakan pada"
     QUESTIONS ||--o{ QUESTION_OPTIONS : "memiliki opsi pilihan"
@@ -29,7 +36,7 @@ erDiagram
         string title
         text description
         text instructions
-        string course_id "ID referensi short course"
+        string course_id "referensi ke courses internal (UUID)"
         datetime start_time
         datetime end_time
         int duration_minutes
@@ -67,7 +74,7 @@ erDiagram
     EXAM_ATTEMPTS {
         uuid id_attempt PK
         uuid id_assessment FK
-        string user_id "ID referensi peserta"
+        string user_id "UUID pengguna cbt-api"
         int attempt_number
         datetime started_at
         datetime expires_at
@@ -99,7 +106,7 @@ erDiagram
         uuid id_answer FK
         decimal score "Skor yang diperoleh (<= bobot soal)"
         text feedback "Catatan dari instruktur"
-        string graded_by "ID referensi instruktur penilai"
+        string graded_by "UUID instruktur cbt-api"
         datetime graded_at
     }
 
@@ -119,6 +126,38 @@ erDiagram
         datetime event_timestamp
         json metadata "Data pendukung dari browser"
     }
+
+    USERS {
+        uuid id PK "UUID sejak migrasi 2026_12_04_000000"
+        string name
+        string email UK
+        string password "hash"
+        string role "peserta (default) atau instruktur (internal/seed)"
+    }
+
+    COURSES {
+        uuid id PK
+        string judul
+        text deskripsi "nullable"
+        uuid instruktur_id FK "UUID users"
+        timestamps created_at
+    }
+
+    COURSE_PARTICIPANTS {
+        uuid id PK
+        uuid course_id FK
+        uuid user_id FK
+        timestamps created_at "pasangan course_id + user_id unik"
+    }
+
+    EXTERNAL_REFERENCES {
+        uuid id PK
+        string entity_type
+        uuid entity_id "tanpa FK lintas sistem"
+        string external_system "default lms"
+        string external_id "nullable: id_mk / id_jadwal / id_tugas"
+        timestamps created_at "unik per entity_type + entity_id + external_system"
+    }
 ```
 
 ---
@@ -137,6 +176,9 @@ erDiagram
 | 8 | `question_grades` | Hasil penilaian per soal (otomatis untuk PG, manual oleh instruktur untuk esai dan dokumen) serta catatan feedback. |
 | 9 | `exam_results` | Rekapitulasi hasil ujian peserta, akumulasi nilai akhir, status kelulusan, dan status finalisasi nilai. |
 | 10 | `proctor_events` | Log riwayat aktivitas browser peserta (pindah tab, keluar fullscreen, hilang fokus) untuk pengawasan instruktur. |
+| 11 | `courses` | Kursus internal `cbt-api` (bukan kursus LMS); `instruktur_id` membatasi akses instruktur. Di luar 10 entitas Bab 9. |
+| 12 | `course_participants` | Keanggotaan peserta pada kursus internal, dengan pasangan `(course_id, user_id)` unik. Di luar 10 entitas Bab 9. |
+| 13 | `external_references` | *Seam* migrasi: padanan ID LMS untuk entitas internal; belum dipakai rute mana pun. Lihat §6. |
 
 ---
 
@@ -151,7 +193,7 @@ erDiagram
 
 ## 4. Pemetaan ke skema fisik dan batas keputusan
 
-Migration: `database/migrations/2026_11_28_000001_create_cbt_schema_skeleton.php`. Seeder data contoh: `database/seeders/CbtSampleDataSeeder.php`. Kontrak diuji oleh `tests/Feature/CbtSchemaSkeletonTest.php`.
+Migration: `database/migrations/2026_11_28_000001_create_cbt_schema_skeleton.php` (10 entitas CBT), lalu `2026_12_04_000000` (konversi `users.id` dan `tokenable_id` ke UUID), `000001` (`personal_access_tokens`), `000002` (`users.role`), `000003` (`courses`), `000004` (`course_participants`), `000005` (`external_references`). Seeder data contoh: `database/seeders/CbtSampleDataSeeder.php` — 10 soal, bobot 10 per soal (total 100), akun/kursus/ujian/attempt ber-UUID tetap; diuji oleh `tests/Feature/CbtSchemaSkeletonTest.php` dan `tests/Feature/CbtIndependentSeederTest.php`.
 
 | Tabel | Kolom sengaja netral | Terkait |
 |---|---|---|
@@ -166,17 +208,34 @@ Migration: `database/migrations/2026_11_28_000001_create_cbt_schema_skeleton.php
 | `exam_results` | `final_score`, `is_passed`, `grading_status`, `finalized_at` | Q02, Q04 |
 | `proctor_events` | `event_type`, `event_timestamp`, `metadata` | Q08, Q09 |
 
-Tidak ada `check` constraint, nilai bawaan numerik, atau validasi pada kolom tersebut. `assessments.status` hanya memiliki nilai awal `draft` sebagai keadaan awal siklus, bukan keputusan Q07. Tidak ada endpoint bisnis yang memakai tabel-tabel ini sampai kontrak Bab 7 dan Q01–Q12 dikunci.
+Tidak ada `check` constraint, nilai bawaan numerik, atau validasi pada kolom tersebut. `assessments.status` hanya memiliki nilai awal `draft` sebagai keadaan awal siklus, bukan keputusan Q07. Seeder menetapkan `weight = 10` pada data contoh (total tepat 100, sesuai CBT-R05) tanpa mengubah sifat `nullable` kolomnya. Tidak ada endpoint bisnis yang memakai tabel-tabel ini sampai kontrak Bab 7 dan Q01–Q11 dikunci; Q12 adalah pertanyaan migrasi, bukan penghalang fase pengujian.
 
 ---
 
-## 5. Tabel identitas untuk pengujian internal (di luar 10 entitas CBT)
+## 5. Tabel identitas dan kursus untuk pengujian internal (di luar 10 entitas CBT)
 
-Dua tabel berikut bukan entitas CBT Bab 9 dan tidak termasuk 10 tabel schema skeleton di atas. Keduanya mendukung autentikasi internal `cbt-api` pada fase pengujian; mode `lms` tetap *seam* migrasi, belum diaktifkan.
+Tabel-tabel berikut bukan entitas CBT Bab 9 dan tidak termasuk 10 tabel schema skeleton di atas. Tabel `users` dan `personal_access_tokens` mendukung autentikasi internal `cbt-api`; `courses` dan `course_participants` menyediakan kursus internal; `external_references` menyiapkan *seam* migrasi. Mode `lms` tetap *seam* migrasi, belum diaktifkan.
 
 | Tabel | Kolom relevan | Keterangan |
 |---|---|---|
-| `users` | `id`, `name`, `email`, `password` (hashed), `role`, `email_verified_at`, `timestamps` | Akun internal. `role` bernilai `peserta` untuk registrasi publik; `instruktur` dibuat internal/seed. Nilai `role` tidak boleh diambil dari input registrasi. |
-| `personal_access_tokens` | `id`, `tokenable_type`, `tokenable_id`, `name`, `token` (hash), `abilities`, `last_used_at`, `expires_at`, `timestamps` | Token Sanctum (`cbt-web`) yang dicabut saat logout. Token plaintext hanya dikembalikan sekali saat register/login. |
+| `users` | `id` **UUID** (`2026_12_04_000000`, bukan integer), `name`, `email`, `password` (hashed), `role`, `email_verified_at`, `timestamps` | Akun internal. `role` bernilai `peserta` untuk registrasi publik; `instruktur` dibuat internal/seed. Nilai `role` tidak boleh diambil dari input registrasi. Seeder membuat instruktur `11111111-1111-4111-8111-111111111111` dan peserta `22222222-2222-4222-8222-222222222222` dengan kata sandi demo `rahasia123`. |
+| `personal_access_tokens` | `id`, `tokenable_type`, **`tokenable_id` UUID** (`uuidMorphs`), `name`, `token` (hash), `abilities`, `last_used_at`, `expires_at`, `timestamps` | Token Sanctum (`cbt-web`) yang dicabut saat logout. Token plaintext hanya dikembalikan sekali saat register/login. `tokenable_id` mengikuti tipe `users.id` setelah konversi UUID. |
+| `courses` | `id` UUID, `judul`, `deskripsi` (nullable), `instruktur_id` UUID (FK ke `users`), `timestamps` | Kursus internal; instruktur hanya mengakses kursus miliknya. Contoh seeder: `33333333-3333-4333-8333-333333333333`. |
+| `course_participants` | `id` UUID, `course_id` UUID (FK), `user_id` UUID (FK), `timestamps` | Pasangan `(course_id, user_id)` unik; contoh seeder memasukkan peserta demo ke kursus demo. |
+| `external_references` | `id` UUID, `entity_type`, `entity_id` UUID, `external_system` (default `lms`), `external_id` (nullable), `timestamps` | Unik per `(entity_type, entity_id, external_system)`; belum ada endpoint yang memakainya. Lihat §6. |
 
 Pemetaan peran saat migrasi ke LMS (Q12, **bukan** keputusan dosen dan bukan perilaku aktif): `instruktur` → `Dosen`, `peserta` → `Mahasiswa`. Tabel-tabel ini tidak menambah atau mengunci keputusan Q01–Q11; tidak ada kolom bertema ujian yang dipindahkan ke sini. Kontrak endpoint terkait ada di `openapi.yaml` dan diuji oleh `tests/Feature/AuthTest.php`.
+
+---
+
+## 6. Referensi eksternal untuk migrasi
+
+Tabel `external_references` (`database/migrations/2026_12_04_000005_create_external_references_table.php`, model `App\Models\ExternalReference`) adalah satu-satunya tempat menyimpan padanan identitas LMS. Tidak ada endpoint, seeder, atau rute yang mengisinya pada fase pengujian: tabel sengaja kosong dan hanya menyiapkan *seam* untuk Q12.
+
+| Entitas internal | `entity_type` | Padanan pada `external_id` |
+|---|---|---|
+| `courses` | `course` | `id_mk` (mata kuliah) |
+| `courses` | `schedule` | `id_jadwal` |
+| `assessments` | `assessment` | `id_tugas` |
+
+`external_system` bernilai `lms` sebagai nilai bawaan dan kombinasi `(entity_type, entity_id, external_system)` unik. `entity_id` adalah UUID internal (`courses.id` / `assessments.id`), sedangkan `external_id` adalah string ID LMS yang nullable. Pemetaan lanjutan kelak (`users.id` → `id_user`/`id_mahasiswa`, `exam_results.final_score` → nilai akhir di LMS, token internal → `user_token`) ada di `../docs/kontrak-migrasi-lms.md` — analisis penulis, **bukan** keputusan dosen. Tidak ada koneksi maupun panggilan ke LMS pada fase ini; alur lama di sisi LMS tetap utuh dan tidak diubah dari repositori ini.
