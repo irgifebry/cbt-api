@@ -19,7 +19,9 @@ class RegisterRequest extends FormRequest
      */
     protected function prepareForValidation(): void
     {
-        $this->request->remove('role');
+        // InputBag request bukan sumber input untuk payload JSON; replace()
+        // menimpa sumber yang benar (json/request) sehingga role benar-benar hilang.
+        $this->replace($this->except('role'));
     }
 
     /**
