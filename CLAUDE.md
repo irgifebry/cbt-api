@@ -10,7 +10,7 @@ Panduan untuk Claude Code saat bekerja di repositori `cbt-api` (backend CBT mand
 - Seeder `CbtSampleDataSeeder` idempoten dan memakai identitas internal ber-UUID tetap (instruktur `11111111-...`, peserta `22222222-...`, kursus `33333333-...`, kata sandi demo `rahasia123`); 10 soal empat tipe dengan bobot 10 per soal (total 100). Tidak ada ID `sample-*` pada data yang di-seed.
 - Autentikasi internal (`cbt_token` memakai token Sanctum) tersedia untuk pengujian: registrasi publik selalu `peserta`, input `role` diabaikan; `instruktur` dibuat internal/seed. Belum ada: endpoint bisnis, otorisasi peran, dan aturan yang masih menunggu dosen. Tabel CBT belum dipakai rute mana pun; mode `lms` belum aktif.
 - **Arah 4 Desember 2026** (sumber: penulis skripsi): CBT internal **pengganti layanan/API CBT eksternal**, fully internal, dibangun dan diuji terpisah di `cbt-api` + `cbt-frontend`; bukan platform kursus lengkap. Akun internal dengan `cbt_token` adalah identitas fase pengujian; mode `lms` hanya *seam* migrasi, belum diaktifkan.
-- **Pak Fitrah adalah dosen pembimbing.** Q01–Q11 tetap terbuka dan usulannya **provisional**; jangan mengunci nilainya di kode atau migrasi. **Q12 adalah pertanyaan migrasi** ke LMS setelah pengujian, bukan penghalang fase ini.
+- **Pak Fitrah adalah dosen pembimbing.** Q01–Q11 tetap terbuka dan usulannya **provisional, bukan keputusan beliau**; jangan mengubah usulan catatan konsultasi menjadi persyaratan yang disetujui, dan jangan mengunci nilainya di kode atau migrasi. **Q12 adalah pertanyaan migrasi** ke LMS setelah pengujian, bukan penghalang fase ini.
 - Frontend demo ada di repo terpisah `cbt-frontend/`; jangan digabungkan ke sini.
 
 ## Aturan kerja
