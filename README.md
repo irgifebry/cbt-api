@@ -80,6 +80,7 @@ Pastikan Docker Desktop tetap aktif selama server berjalan. Health check bawaan 
 - [Spesifikasi OpenAPI](docs/openapi.yaml) — Kontrak resmi endpoint yang telah diimplementasikan.
 - [Koleksi Postman](docs/postman/CBT-API.postman_collection.json) — Berkas koleksi untuk pengujian endpoint di Postman.
 - [Diagram ERD Konseptual](docs/erd-konseptual.md) — Pemodelan relasi entitas basis data (PRD Bab 9), tabel identitas internal (`users.id` UUID, `users.role`, `personal_access_tokens.tokenable_id` UUID), kursus internal (`courses`, `course_participants`), dan *seam* migrasi (`external_references`).
+- [Rancangan Kontrak API CBT](docs/rancangan-kontrak-api-cbt.md) — Draft Fase 1: inventaris endpoint, aturan peran/kepemilikan, dan bagian yang menunggu Q01–Q12; belum diimplementasikan.
 
 Koleksi Postman memiliki variabel `baseUrl` dengan nilai default `http://localhost:8000`. Sesuaikan di Postman jika server lokal menggunakan port lain.
 
